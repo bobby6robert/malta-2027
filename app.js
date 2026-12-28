@@ -150,3 +150,21 @@ document.addEventListener('change',e=>{const i=e.target.dataset.pak;if(i===undef
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;if(tr&&!tr.paused)wake(true);const n=$('#note');if(document.activeElement!==n)loadWx()}});
 render();loadWx();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* rysunek wyspy pod mapą, nie na niej */
+const geo0=L.geoJSON;
+L.geoJSON=(g,o)=>geo0(g,{...o,pane:'tlo'});
+L.Map.addInitHook(function(){this.createPane('tlo').style.zIndex=100});
+/* instalacja na telefonie */
+let inst=null;
+const zainst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const boxInst=x=>zainst||self!==top?'':`<div class="box"><h3>Zainstaluj na telefonie</h3><p>Ikona na ekranie i plan dostępny także bez internetu.</p><div class="row"><button class="yel" data-inst="1">Zainstaluj</button>${x?'<button data-inst="0">Nie teraz</button>':''}</div></div>`;
+const plan0=V.plan,more0=V.more;
+V.plan=()=>get('bezinst',0)?plan0():plan0().replace('<div class="pad">','<div class="pad">'+boxInst(1));
+V.more=()=>more0().replace('<div class="pad">','<div class="pad">'+boxInst(0));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
+addEventListener('appinstalled',()=>{set('bezinst',1);keep();toast('Gotowe, ikona jest na telefonie.')});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-inst]');if(!b)return;
+ if(b.dataset.inst==='0'){set('bezinst',1);keep();return}
+ if(inst){inst.prompt();inst=null;return}
+ toast(/iPhone|iPad/.test(navigator.userAgent)?'Na iPhonie: otwórz stronę w Safari, naciśnij Udostępnij (kwadrat ze strzałką), a potem „Do ekranu początkowego”.':'Otwórz menu przeglądarki (trzy kropki) i wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.',12000)});
+render();

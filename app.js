@@ -154,10 +154,14 @@ function proba(i,k){const n=zam[i],v=wyb0(n);v.on=[...v.on,k];return plan(n,D.DA
 function deszcz(i){const n=zam[i],v=wyb0(n),d=D.DATY[i][0];v.on=[];for(const k of v.o){if(!D.DACH.includes(k)||!otw(k,d))continue;v.on.push(k);const r=plan(n,d,v);if(r.poz||r.W.length)v.on.pop()}
  if(!v.on.length){toast('W tym dniu nie ma niczego pod dachem w pobliżu. Zajrzyjcie do planu B.',4000);return}zapisz(n,v);toast('Ułożone: same miejsca pod dachem.',3000)}
 /* plan w linku dla grupy */
-const kod=()=>btoa(JSON.stringify({z:zam,w:get('wyb',{})})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+/* linki grupy: tylko w telefonie i w linku z planem, nie w kodzie */
+const WZOR={splitka:/^https:\/\/rachunki\.expo\.app\/\S+$/,album:/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/\S+$/};
+function czysteLinki(l){const o={};for(const k in WZOR)if(typeof l?.[k]==='string'&&WZOR[k].test(l[k]))o[k]=l[k];return o}
+const linki=()=>czysteLinki(get('linki',{}));
+const kod=()=>btoa(JSON.stringify({z:zam,w:get('wyb',{}),l:linki()})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function odkoduj(s){try{const o=JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/')));if(!Array.isArray(o.z)||[...o.z].sort().join()!=='0,1,2,3,4,5,6,7'||typeof o.w!=='object')return null;
  const w={};for(const n in o.w){if(!D.PR[n])continue;const al=D.PR[n].pl.map(x=>x[0]),q=o.w[n]||{},f=l=>Array.isArray(l)?l.filter(k=>al.includes(k)):[];w[n]={o:f(q.o),on:f(q.on),m:{},x:Array.isArray(q.x)?q.x.filter(x=>x==='ob'||x==='par'||x==='zam'||x==='bas'||x==='skl'):[],z:{},a:{},s:/^(0[7-9]|1[0-2]):[0-5]\d$/.test(q.s)?q.s:''};for(const k in q.z||{})if(al.includes(k)&&ZEW[k])w[n].z[k]=1;for(const k in q.a||{})if(al.includes(k)&&k in ZEW&&q.a[k])w[n].a[k]={d:f(q.a[k].d),u:f(q.a[k].u),s:!!q.a[k].s};for(const k in q.m||{})if((al.includes(k)||k.startsWith('z:')&&al.includes(k.slice(2))||D.PR[n].fix.some(f=>'f:'+f[0]===k))&&+q.m[k]>=5&&+q.m[k]<=300)w[n].m[k]=+q.m[k]}
- return{z:o.z,w}}catch(e){return null}}
+ return{z:o.z,w,l:czysteLinki(o.l)}}catch(e){return null}}
 
 /* ---------- pogoda ---------- */
 const PL={'Mellieħa':[35.96,14.35],'Valletta':[35.9,14.51],'Gozo':[36.05,14.22],'Mdina':[35.885,14.4],'Marsaxlokk':[35.84,14.54]},PN=Object.keys(PL);
@@ -452,7 +456,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fil],[data
  else if(x.pokaz)pokaz(x.pokaz)
  else if(x.doplanu){day=+x.doplanu;tab='plan';edyt=true;render();$('.sum').scrollIntoView({block:'start'});scrollBy(0,-12)}
  else if(x.wyslij){const u=location.origin+location.pathname+'#plan='+kod(),z=()=>navigator.clipboard.writeText(u).then(()=>toast('Link skopiowany. Wklejcie go na grupę.',3500),()=>toast('Skopiujcie ten link:<br><small style="word-break:break-all">'+u+'</small>',20000));if(navigator.share)navigator.share({title:'Malta 2027',text:'Nasz plan na Maltę. Otwórz i naciśnij „Wczytaj”:',url:u}).catch(e=>{if(e.name!=='AbortError')z()});else z()}
- else if(x.wczytaj){if(x.wczytaj==='1'&&cudzy){zam=cudzy.z;set('zam',zam);set('wyb',cudzy.w);ukladaj()}cudzy=null;$('#toast').style.display='none';history.replaceState(null,'',location.pathname);render()}
+ else if(x.wczytaj){if(x.wczytaj==='1'&&cudzy){zam=cudzy.z;set('zam',zam);set('wyb',cudzy.w);ukladaj();set('linki',{...linki(),...cudzy.l})}cudzy=null;$('#toast').style.display='none';history.replaceState(null,'',location.pathname);render()}
 });
 let cudzy=null;
 function zLinku(){const m=location.hash.match(/^#plan=(.+)/);if(!m)return;cudzy=odkoduj(m[1]);if(!cudzy){toast('Ten link z planem jest uszkodzony. Poproście o nowy.',5000);return}toast('Ktoś z grupy wysłał Wam plan. Wczytać go zamiast obecnego?<br><button class="yel" data-wczytaj="1">Wczytaj</button> <button data-wczytaj="0">Zostaw mój</button>',6e5)}
@@ -463,6 +467,14 @@ document.addEventListener('change',e=>{const x=e.target.dataset;
  else if(x.zamien&&e.target.value!==''){const i=+x.zamien,j=+e.target.value;[zam[i],zam[j]]=[zam[j],zam[i]];set('zam',zam);ukladaj();day=j;render();scrollTo(0,0);toast(`Zamienione. ${D.DNI[j][2]} jest teraz ${D.DNI[j][1]} ${+D.DNI[j][0].slice(8)}.${PD[j].v.on.some(k=>!otw(k,D.DATY[j][0]))||PD[i].v.on.some(k=>!otw(k,D.DATY[i][0]))?' Coś jest wtedy zamknięte i wypadło z planu, sprawdźcie listę.':''}`,7000)}});
 document.addEventListener('input',e=>{if(e.target.dataset.note)set('note'+e.target.dataset.note,e.target.value)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;if(tr&&!tr.paused)wake(true);const n=$('#note');if(document.activeElement!==n)loadWx()}});
+/* ---------- wydatki i zdjęcia grupy ---------- */
+const more2=V.more;
+V.more=()=>{const l=linki(),P=[['splitka','Wydatki wyjazdu','Link do grupy w Splitce'],['album','Zdjęcia z Malty','Link do albumu w Google Zdjęciach']];
+ const box=`<div class="box"><h3>Wspólne wydatki i zdjęcia</h3><div class="row">${P.map(([k,n])=>l[k]?ext(l[k],n,'yel'):'').join('')}</div><details ${l.splitka||l.album?'':'open'}><summary>Wklej lub zmień linki</summary>${P.map(([k,,o])=>`<label class="pole">${o} <input type="url" data-link="${k}" value="${esc(l[k]||'')}" placeholder="https://…"></label>`).join('')}<p class="mut">Potem w zakładce Plan naciśnijcie „Wyślij plan grupie”, a reszta dostanie też linki.</p></details></div>`;
+ return more2().replace('<div class="pad">',()=>'<div class="pad">'+box)};
+document.addEventListener('change',e=>{const k=e.target.dataset?.link;if(!k)return;const v=e.target.value.trim(),l=linki();
+ if(!v)delete l[k];else if(WZOR[k].test(v))l[k]=v;else{toast('To nie wygląda na właściwy link. Skopiuj go jeszcze raz.',5000);return}
+ set('linki',l);keep()});
 render();loadWx();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 

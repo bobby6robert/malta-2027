@@ -18,7 +18,7 @@ const wm=(f,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURI
 const pic=(k,w=960)=>scene+(D.F[k]?`<img src="${esc(wm(D.F[k].f,w))}" alt="${esc(D.P[k]?.n||'Malta')}" loading="lazy">`:'');
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pic'))e.target.remove()},true);
 const eye='<svg class="eye" viewBox="0 0 80 50" aria-hidden="true"><path d="M3 27Q36-8 77 22 44 52 3 27z" fill="#fff" stroke="#14233a" stroke-width="4"/><circle cx="42" cy="23" r="12" fill="#0b4aa2"/><circle cx="42" cy="23" r="5" fill="#14233a"/><path d="M3 14Q36-18 77 10" transform="translate(0 6)" fill="none" stroke="#d3222a" stroke-width="5"/></svg>';
-const route=c=>'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(c);
+const route=c=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(c);
 const eat=c=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('restauracje '+c);
 const ext=(h,t,c='')=>`<a class="btn ${c}" target="_blank" rel="noopener" href="${esc(h)}">${t}</a>`;
 let toastT;function toast(h,ms=6000){$('#toast').innerHTML=h;$('#toast').style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').style.display='none',ms)}
@@ -75,9 +75,9 @@ function droga(a,b){const za=D.ZON[a],zb=D.ZON[b],km=dist(D.P[a].ll,D.P[b].ll)*1
 /* n = program, d = data, v = wybór; zwraca listę [godzina, tytuł, uwaga, miejsce, dodatki] */
 function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{}]),W=[];let t=mi(v.s||p.s),prev=null,fx=p.fix.filter(f=>!v.x.includes(f[0])).map(f=>[...f]);
  const L=v.o.filter(k=>v.on.includes(k)&&(v.z&&v.z[k]||otw(k,d)));
- const stale=f=>{if(f[0]==='bas'&&prev&&D.STR[D.ZON[prev]][1]>20){const s=D.STR[D.ZON[prev]];t=do5(t);R.push([go(t),'Powrót do hotelu',`Ok. ${cz(s[1])} drogi`,null,{bus:1}]);t+=s[1];prev=null}t=do5(Math.max(t,mi(f[1])));R.push([go(t),f[3],f[4],null,{k:go(t+f[2]),f:f[0]}]);t+=f[2]};
+ const stale=f=>{if(f[0]==='bas'&&prev&&D.STR[D.ZON[prev]][1]>20){const s=D.STR[D.ZON[prev]];t=do5(t);R.push([go(t),'Powrót do hotelu',`Ok. ${cz(s[1])} drogi`,null,{bus:1,z:prev,do:'hotel',od:t}]);t+=s[1];prev=null}t=do5(Math.max(t,mi(f[1])));R.push([go(t),f[3],f[4],null,{k:go(t+f[2]),f:f[0]}]);t+=f[2]};
  L.forEach((k,i)=>{const du=ile(n,k,v),s=D.STR[D.ZON[k]];let tr;
-  if(!prev&&p.hot){R.push([go(t),s[0],[s[2],p.n].filter(Boolean).join('. '),null,{bus:1}]);tr=[s[1],'']}else if(!prev)tr=[0,''];else tr=droga(prev,k);
+  if(!prev&&p.hot){R.push([go(t),s[0],[s[2],p.n].filter(Boolean).join('. '),null,{bus:1,z:'hotel',do:k,od:t}]);tr=[s[1],'']}else if(!prev)tr=[0,''];else tr=droga(prev,k);
   while(fx.length&&t+tr[0]+du/2>mi(fx[0][1])+25)stale(fx.shift());
   let a=do5(t+tr[0]),o=v.z&&v.z[k]?null:D.OTW[k],w='';
   if(o&&a<mi(o[1]))a=mi(o[1]);
@@ -86,10 +86,10 @@ function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{
   if((k==='barrakka'||k==='bateria')&&wdn(d)<7)for(const s of[720,960])if(a<=s&&s-a<=60){e=Math.max(e,s+10);ev='Zdążycie na strzał z armat o '+go(s)+'.';break}
   if(k==='golden'){const z=mi(D.SUN[D.DATY.findIndex(x=>x[0]===d)]||'17:30');if(a<=z&&z-a<=150){e=Math.max(e,z+5);ev='Zostajecie na zachód słońca o '+go(z)+'.'}}
   if(w)W.push(D.P[k].n);
-  R.push([go(a),D.P[k].n,ev,k,{k:go(e),tr:tr[0]&&prev?tr:null,w}]);t=e;prev=k});
+  R.push([go(a),D.P[k].n,ev,k,{k:go(e),tr:tr[0]&&prev?tr:null,z:prev,od:t,w}]);t=e;prev=k});
  while(fx.length)stale(fx.shift());
  let kon=t;
- if(p.hot&&prev){const s=D.STR[D.ZON[prev]];const r=do5(t);kon=r+s[1];if(kon-r>20||n!==7)R.push([go(r),'Powrót do hotelu',`Ok. ${cz(s[1])} drogi`,null,{bus:1}])}
+ if(p.hot&&prev){const s=D.STR[D.ZON[prev]];const r=do5(t);kon=r+s[1];if(kon-r>20||n!==7)R.push([go(r),'Powrót do hotelu',`Ok. ${cz(s[1])} drogi`,null,{bus:1,z:prev,do:'hotel',od:r}])}
  else if(prev)kon=t+D.STR[D.ZON[prev]][1];
  if(p.kon){R.push([p.kon[1],p.kon[2],p.kon[3],null,{}])}
  else R.push([go(Math.max(do5(kon),1080)),'Obiadokolacja w hotelu','',null,{}]);
@@ -233,6 +233,57 @@ function drawMap(){if(!window.L)return;pins={};map=L.map('map',{zoomControl:fals
 function nazwy(){if(!map)return;const z=Object.values(pins).map(q=>q.getElement()?.querySelector('.pin')?.getBoundingClientRect()).filter(Boolean);const L0=mapDay<0?Object.keys(pins):PD[mapDay].L;for(const k of L0){const e=pins[k]?.getTooltip()?.getElement();if(!e)continue;e.style.visibility='';const b=e.getBoundingClientRect(),m=$('#map').getBoundingClientRect(),zle=b.right>m.right+6||z.some(q=>b.left<q.right&&b.right>q.left&&b.top<q.bottom&&b.bottom>q.top);if(zle)e.style.visibility='hidden';else z.push(b)}}
 function pokaz(k){if(!pins[k])return;$('#map').scrollIntoView({block:'start',behavior:'smooth'});map.setView(D.P[k].ll,Math.max(16,map.getZoom()));pins[k].openPopup()}
 
+/* ---------- rozkład jazdy: oficjalne godziny zapisane w rozklad.js ---------- */
+const BS=BUS.S,hotelLL=BUS.H,busLL=k=>k==='hotel'?hotelLL:D.P[k].ll,busN=k=>k==='hotel'?'hotel':D.P[k].n;
+const pieszo=(a,b)=>Math.ceil(dist(a,b)*1.3/4.2*60);
+const PROM=60,przyCirk=c=>dist([BS[c][1],BS[c][2]],[35.9885,14.3288])<.5,przyMg=c=>dist([BS[c][1],BS[c][2]],[36.0255,14.2955])<.5;
+let bLin=null,bOb=null;
+function busLinie(){if(bLin)return bLin;
+ bLin=BUS.L.map(l=>{const p=l[3].map(x=>{let s=0;return x.split(' ').map(y=>y==='-'?null:(s+=+y))});return{n:l[0],d:l[1],s:l[2].split(' '),k:l[4].split(' ').map(x=>{const[a,b]=x.split(':');return[+a,p[+(b||0)]]})}});
+ const ids=Object.keys(BS);bOb={};for(const a of ids)bOb[a]=ids.filter(b=>b!==a&&dist([BS[a][1],BS[a][2]],[BS[b][1],BS[b][2]])<.35).map(b=>[b,pieszo([BS[a][1],BS[a][2]],[BS[b][1],BS[b][2]])+2,0]);
+ const A=ids.filter(przyCirk),B=ids.filter(przyMg);for(const a of A)for(const b of B){bOb[a].push([b,PROM,1]);bOb[b].push([a,PROM,1])}
+ return bLin}
+/* woda w portach: nie wolno liczyć przejścia pieszo na drugi brzeg */
+const brzeg=(a,o)=>a>35.86&&a<35.8925&&o>14.5125?'trzy':a>35.8925&&a<35.9025&&o>14.503&&o<14.522&&!(a<35.8935&&o>14.516)?'val':a>=35.902&&a<35.92&&o>14.5?'sli':'';
+const blisko=ll=>{const b0=brzeg(...ll),x=Object.keys(BS).filter(c=>{const b=brzeg(BS[c][1],BS[c][2]);return!b0||b===b0||!b&&b0!=='trzy'}).map(c=>[c,dist(ll,[BS[c][1],BS[c][2]])]).sort((a,b)=>a[1]-b[1]);return x.filter(z=>z[1]<Math.max(ll===hotelLL?.45:b0==='sli'?.95:.65,x[0][1]+.3)).map(z=>[z[0],pieszo(ll,[BS[z[0]][1],BS[z[0]][2]])])};
+/* szuka połączenia od godziny t; dt = dzień tygodnia 1-7 */
+function szukaj(A,B,t,dt){const lin=busLinie().filter(l=>l.d.includes(dt)),cel=Object.fromEntries(blisko(B)),best={},R=[{}];
+ for(const[c,w]of blisko(A)){best[c]=t+w;R[0][c]={t:t+w,w}}
+ for(let r=1;r<=4;r++){const pr=R[r-1],no={};
+  for(const l of lin){let tr=null,od=-1;
+   for(let i=0;i<l.s.length;i++){const c=l.s[i];
+    if(tr&&tr[1][i]!==null){const a=tr[0]+tr[1][i];if(a<(best[c]??1e9)){best[c]=a;no[c]={t:a,l:l.n,od:l.s[od],dep:tr[0]+tr[1][od],r:r-1}}}
+    const q=pr[c];if(q){const min=q.t+(r>1&&q.l?2:0);if(!tr||tr[1][i]===null||min<tr[0]+tr[1][i])for(const x of l.k)if(x[1][i]!==null&&x[0]+x[1][i]>=min){if(!tr||tr[1][i]===null||x[0]+x[1][i]<tr[0]+tr[1][i]){tr=x;od=i}break}}
+   }}
+  for(const c of Object.keys(no)){const z=no[c];if(!z.l)continue;for(const[b,w,f]of bOb[c]){const a=z.t+w;if(a<(best[b]??1e9)){best[b]=a;no[b]={t:a,z:c,f,w,r}}}}
+  R.push(no)}
+ let w=null;for(let r=1;r<=4;r++)for(const c in R[r])if(c in cel&&R[r][c].l){const a=R[r][c].t+cel[c];if(!w||a+10*(r-1)<w.o)w={o:a+10*(r-1),a,c,r}}
+ if(!w)return null;
+ const E=[];let c=w.c,r=w.r,z=R[r][c],dojscie=0;
+ for(let g=0;g<12;g++){if(z.l){E.unshift({l:z.l,od:z.od,dep:z.dep,do:c,arr:z.t});c=z.od;r=z.r;z=R[r][c];if(!r&&!z.l&&!z.z){dojscie=z.w;break}}else if(z.z){E.unshift({pie:z.w,prom:z.f,od:z.z,do:c});c=z.z;z=R[r][c]}else break}
+ return{E,arr:w.a,wyj:E[0].dep-dojscie,doj:dojscie,kon:cel[w.c]}}
+const bPam={};
+function polaczenia(a,b,t,dt){const id=[a,b,t,dt].join();if(bPam[id])return bPam[id];const o=[];let s=t;
+ for(let i=0;i<7&&o.length<3;i++){const x=szukaj(busLL(a),busLL(b),s,dt);if(!x)break;const p=o[o.length-1];if(p&&x.arr<=p.arr+1)o[o.length-1]=x;else o.push(x);s=x.wyj+1}
+ return bPam[id]=o.slice(0,3)}
+/* ostatni wyjazd, po którym da się jeszcze wrócić przed 23:30 */
+function ostatni(a,b,dt){let lo=null;for(let t=1380;t>=960;t-=30){const x=polaczenia(a,b,t,dt).filter(y=>y.arr<=1410);if(x.length){lo=x[x.length-1];break}}return lo}
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const przyst=c=>BS[c][0].replace(/ \d$/,'');
+const nazwaL=l=>l==='X300'?'X300':l;
+const zywo=c=>'https://service-information.publictransport.com.mt/timetable?bus_stop='+c,smsy=c=>'sms:+35650611010?body='+c;
+const busOK=(a,b)=>a&&b&&a!==b&&![a,b].some(k=>k!=='hotel'&&['comino','armier'].includes(D.ZON[k]));
+let bOtw={};
+function busBox(i,z,k,t,cur,pl){if(!busOK(z,k))return'';const d=D.DATY[i][0],dt=wdn(d),n=malta(),dzis=n.d===d,ter=mi(n.t),zyw=dzis&&cur;if(zyw)t=Math.max(ter,t-60);
+ const P=polaczenia(z,k,t,dt),id=i+'|'+z+'|'+k;if(!P.length)return`<div class="bus"><p>Po tej godzinie nie ma już autobusu. Zostaje taksówka.</p></div>`;
+ const x=P[0],b=x.E.filter(e=>e.l),f=b[0],n2=P.slice(1).map(y=>`${y.E.find(e=>e.l).l} o ${hm(y.E.find(e=>e.l).dep)}`),os=k==='hotel'?ostatni(z,k,dt):null,za=zyw?f.dep-ter:null,op=get('spoz',{})[id+'|'+f.dep];
+ return `<div class="bus"><p><b class="nr">${f.l}</b> <b>o ${hm(f.dep)}</b>${op!==undefined?` <em class="${op>0?'nie':'tak'}">${op>0?'+'+op+' min':op<0?op+' min':'punktualnie'}</em>`:''}${za!==null?`, za ${cz(Math.max(0,za))}`:''}, przystanek ${przyst(f.od)}${b.length>1?`, ${b.length-1===1?'1 przesiadka':b.length-1+' przesiadki'}`:''}. Na miejscu ok. ${hm(x.arr)}.</p>${!zyw&&pl&&x.arr-pl>=10?`<p class="nie2">To ok. ${do5(x.arr-pl)} min później niż w planie. Wyjdźcie wcześniej albo skróćcie coś po drodze.</p>`:''}${n2.length?`<p class="mut">Następne: ${n2.join(', ')}</p>`:''}
+ <details data-bus="${id}" ${bOtw[id]?'open':''}><summary>Szczegóły i opóźnienie</summary><ol>${x.doj>1?`<li>Pieszo ok. ${x.doj} min do przystanku ${przyst(f.od)}</li>`:''}${x.E.map(e=>e.l?`<li><b class="nr">${e.l}</b> ${hm(e.dep)} ${przyst(e.od)}, wysiadacie ${hm(e.arr)} ${przyst(e.do)}</li>`:e.prom?`<li>Prom, razem z czekaniem ok. godziny</li>`:e.pie>3?`<li>Przejście na przystanek ${przyst(e.do)}, ok. ${e.pie} min</li>`:'').join('')}${x.kon>1?`<li>Pieszo ok. ${x.kon} min do celu</li>`:''}</ol>
+ ${os?`<p><b>Ostatni sensowny powrót:</b> ${os.E.find(e=>e.l).l} o ${hm(os.E.find(e=>e.l).dep)}, w hotelu ok. ${hm(os.arr)}.</p>`:''}
+ <div class="row">${ext(zywo(f.od),'Na żywo')}<a class="btn" href="${smsy(f.od)}">Zapytaj SMS-em</a></div>
+ <label class="spoz">Przyjedzie o <input type="time" data-spoz="${id}|${f.dep}" value="${op!==undefined?go(f.dep+op):''}"></label><p class="mut">Przystanek ma numer ${f.od}. Wpiszcie godzinę z odpowiedzi, a policzymy opóźnienie. SMS jest płatny według Waszego operatora. Godziny z rozkładu pobranego ${+BUS.od.slice(8)}.${BUS.od.slice(5,7)}.${BUS.od.slice(0,4)}.</p></details></div>`}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.bus;if(k)bOtw[k]=e.target.open},true);
+document.addEventListener('change',e=>{const s=e.target.dataset?.spoz;if(!s)return;const o=get('spoz',{}),dep=+s.split('|').pop();if(e.target.value){let r=mi(e.target.value)-dep%1440;if(r<-720)r+=1440;o[s]=r}else delete o[s];set('spoz',o);keep()});
 ukladaj();
 /* ---------- widoki ---------- */
 const m0=malta(),t0=D.DNI.findIndex(x=>x[0]===m0.d);
@@ -257,7 +308,7 @@ plan(){const n=malta(),d=D.DNI[day],w=dayWx(day),left=diff(D.DNI[0][0],n.d),q=PD
  ${q.poz?`<p class="alarm">Dzień jest za długi, ${P.kon?'spóźnicie się na transfer':'wrócicie dobrze po 18:00'}. Odznaczcie coś albo skróćcie.</p>`:''}${q.W.length?`<p class="alarm">Za późno na: ${q.W.join(', ')}. Przesuńcie to wyżej na liście.</p>`:''}
  <button class="yel szer" data-edyt="1" aria-expanded="${edyt}">${edyt?'Gotowe, pokaż plan':'Wybierz miejsca na ten dzień'}</button>
  ${edyt?wybor(day):''}</div>
- <ol class="tl">${d[5].map((r,i)=>{const p=r[3]&&D.P[r[3]],x=r[4]||{};return `${x.tr?`<li class="dr"><span></span><div class="x">${x.tr[1]} ok. ${x.tr[0]} min</div></li>`:''}<li class="${i===cur?'now':''}"><time>${r[0]}</time><div class="x">${i===cur?'<span class="tag">Teraz</span> ':i===cur+1&&cur>=0?'<span class="tag" style="background:var(--blue)">Następne</span> ':''}${p?`<div class="stop"><button class="pic" data-open="${r[3]}" aria-label="Otwórz: ${p.n}">${pic(r[3])}<span class="over"><h3>${p.n}</h3>${p.s}<br>${q.v.z[r[3]]?'z zewnątrz':'zwiedzanie'} do ${x.k}</span></button><div class="row"><button class="yel" data-play="${r[3]}">${ic.play} Słuchaj</button><button data-open="${r[3]}">Przewodnik</button>${ext(route(p.c),ic.go+' Prowadź')}<button data-bylo="${r[3]}" class="caly ${bylo(r[3])?'zal':''}">${bylo(r[3])?'Odwiedzone ✓':'Byliśmy tu'}</button>${zewBtn(day,r[3])}</div></div><p class="zob"><b>Zobaczcie:</b> ${p.m.join(', ')}.</p><p class="zob"><b>Zadanie:</b> ${p.w}</p>${r[2]?`<p class="mut">${r[2]}</p>`:''}${x.w?`<p class="alarm">${x.w}</p>`:''}`:`<b>${r[1]}</b>${r[2]?`<div class="mut">${r[2]}</div>`:''}`}</div></li>`}).join('')}</ol>
+ <ol class="tl">${d[5].map((r,i)=>{const p=r[3]&&D.P[r[3]],x=r[4]||{};return `${x.tr?`<li class="dr"><span></span><div class="x">${x.tr[1]} ok. ${x.tr[0]} min${/^autobus/.test(x.tr[1])?busBox(day,x.z,r[3],x.od,n.d===d[0]&&i===cur+1,mi(r[0])):''}</div></li>`:''}<li class="${i===cur?'now':''}"><time>${r[0]}</time><div class="x">${i===cur?'<span class="tag">Teraz</span> ':i===cur+1&&cur>=0?'<span class="tag" style="background:var(--blue)">Następne</span> ':''}${p?`<div class="stop"><button class="pic" data-open="${r[3]}" aria-label="Otwórz: ${p.n}">${pic(r[3])}<span class="over"><h3>${p.n}</h3>${p.s}<br>${q.v.z[r[3]]?'z zewnątrz':'zwiedzanie'} do ${x.k}</span></button><div class="row"><button class="yel" data-play="${r[3]}">${ic.play} Słuchaj</button><button data-open="${r[3]}">Przewodnik</button>${ext(route(p.c),ic.go+' Prowadź')}<button data-bylo="${r[3]}" class="caly ${bylo(r[3])?'zal':''}">${bylo(r[3])?'Odwiedzone ✓':'Byliśmy tu'}</button>${zewBtn(day,r[3])}</div></div><p class="zob"><b>Zobaczcie:</b> ${p.m.join(', ')}.</p><p class="zob"><b>Zadanie:</b> ${p.w}</p>${r[2]?`<p class="mut">${r[2]}</p>`:''}${x.w?`<p class="alarm">${x.w}</p>`:''}`:`<b>${r[1]}</b>${r[2]?`<div class="mut">${r[2]}</div>`:''}${x.do&&/utobus|Powrót/.test(r[1])?busBox(day,x.z,x.do,x.od,n.d===d[0]&&(i===cur||i===cur+1),x.do==='hotel'?x.od+D.STR[D.ZON[x.z]][1]:mi(d[5][i+1][0])):''}`}</div></li>`}).join('')}</ol>
  <div class="pad">${no.length&&!edyt?`<h2>Co jeszcze w okolicy</h2><p class="mut">Dodajcie jednym dotknięciem, godziny ułożą się same.</p>${[...no].sort((p,q)=>ran(p)-ran(q)).slice(0,6).map(k=>wiersz(day,k)).join('')}${no.length>6?`<button class="szer" data-edyt="1">Pokaż wszystkie, jeszcze ${no.length-6}</button>`:''}`:''}
  <div class="box"><h3>Plan B</h3><p>${d[6]}</p><div class="row"><button data-deszcz="${day}">Ułóż dzień na deszcz</button>${get('wyb',{})[q.n]?`<button data-przywroc="${q.n}">Przywróć plan przewodnika</button>`:''}</div>
  ${P.z?`<label class="zam">Zamień ten dzień z innym<select data-zamien="${day}"><option value="">wybierz dzień</option>${D.DATY.map((x,i)=>i!==day&&D.PR[zam[i]].z?`<option value="${i}">${x[1]} ${+x[0].slice(8)}: ${D.PR[zam[i]].t}</option>`:'').join('')}</select></label>`:''}</div>

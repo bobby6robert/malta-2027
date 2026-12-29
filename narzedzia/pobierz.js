@@ -1,0 +1,7 @@
+const DY={Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6,Sunday:7};const R={},N={};
+for(const r of ['41','42','49','250','101','221','222','X300','81','85','74','201','202','186','182','56','50','52','53','1','2','3','4','13','13A','301','303','302','306','330','307','309','310','311','312','322','323','305','308','313']){
+const d=new DOMParser().parseFromString(await fetch('/route/'+r+'/').then(r=>r.text()),'text/html');
+const lab={};d.querySelectorAll('select.route-timetable-days').forEach(s=>lab[s.dataset.direction]=[...s.options].reduce((o,x)=>(o[x.value]=(x.textContent.match(/\w+day/g)||[]).map(y=>DY[y]).join(''),o),{}));
+R[r]=[...d.querySelectorAll('.container[class*="route-direction-"]')].map(c=>{const dir=c.className.match(/route-direction-(\d)/)[1],day=c.className.match(/ day-(\d)/)[1];const L=[...c.querySelectorAll('li.station')].filter(l=>l.querySelector('.times'));const T={};const S=L.map((l,i)=>{const n=l.querySelector('.station-name').textContent.trim(),m=n.match(/^(.*) - (\d+)$/);const code=m?m[2]:n;N[code]=m?m[1]:n;l.querySelectorAll('.time').forEach(t=>{const m=t.textContent.trim().match(/^(\d\d):(\d\d)$/);(T[t.dataset.routeId]??=[])[i]=m?m[1]*60+ +m[2]:null});return code});
+return[dir,lab[dir]?.[day]||'?'+day,S,Object.values(T).map(a=>{let p=null;return Array.from({length:S.length},(_,i)=>{const x=a[i];if(x==null)return'';if(p===null){p=x;return x}let q=x-p;if(q<-600)q+=1440;p=x;return q}).join()})]})}
+JSON.stringify({R,G:{},N,bad:[]})

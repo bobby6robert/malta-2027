@@ -82,7 +82,7 @@ function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{
   let a=do5(t+tr[0]),o=v.z&&v.z[k]?null:D.OTW[k],w='';
   if(o&&a<mi(o[1]))a=mi(o[1]);
   if(o&&a>mi(o[2]))w=`Ostatnie wejście zwykle o ${o[2].replace(/^0/,'')}. Przesuńcie to miejsce wcześniej.`;
-  let e=a+du,ev=k==='coral'?'Brak barierek. Trzymajcie się kilku kroków od krawędzi, przy silnym wietrze pomińcie.':k==='peters'?'Tylko przy spokojnym morzu i suchej skale.':k==='sanap'?'Brak barierek, przy silnym wietrze pomińcie.':'';
+  let e=a+du,ev=k==='coral'?'Tylko taksówką, autobus tu nie dojeżdża. Brak barierek. Trzymajcie się kilku kroków od krawędzi, przy silnym wietrze pomińcie.':k==='peters'?'Tylko przy spokojnym morzu i suchej skale.':k==='sanap'?'Brak barierek, przy silnym wietrze pomińcie.':'';
   if((k==='barrakka'||k==='bateria')&&wdn(d)<7)for(const s of[720,960])if(a<=s&&s-a<=60){e=Math.max(e,s+10);ev='Zdążycie na strzał z armat o '+go(s)+'.';break}
   if(k==='golden'){const z=mi(D.SUN[D.DATY.findIndex(x=>x[0]===d)]||'17:30');if(a<=z&&z-a<=150){e=Math.max(e,z+5);ev='Zostajecie na zachód słońca o '+go(z)+'.'}}
   if(w)W.push(D.P[k].n);

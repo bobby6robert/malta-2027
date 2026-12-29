@@ -277,7 +277,7 @@ function ostatni(a,b,dt){let lo=null;for(let t=1380;t>=960;t-=30){const x=polacz
 const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const przyst=c=>BS[c][0].replace(/ \d$/,'');
 const nazwaL=l=>l==='X300'?'X300':l;
-const zywo=c=>'https://service-information.publictransport.com.mt/timetable?bus_stop='+c,smsy=c=>'sms:+35650611010?body='+c;
+const zywo=c=>'https://service-information.publictransport.com.mt/timetable?bus_stop='+c;
 const busOK=(a,b)=>a&&b&&a!==b&&![a,b].some(k=>k!=='hotel'&&['comino','armier'].includes(D.ZON[k]));
 let bOtw={},widCur=-1;
 function busBox(i,z,k,t,cur,pl){if(!busOK(z,k))return'';const d=D.DATY[i][0],dt=wdn(d),n=malta(),dzis=n.d===d,ter=mi(n.t),zyw=dzis&&cur;const t0=t;if(zyw)t=Math.max(ter,t-60);
@@ -287,8 +287,8 @@ function busBox(i,z,k,t,cur,pl){if(!busOK(z,k))return'';const d=D.DATY[i][0],dt=
  return `<details class="bus" data-bus="${id}" data-bp="${[i,z,k,t0,cur?1:0,pl||0].join('|')}" ${bOtw[id]?'open':''}><summary><b class="nr">${f.l}</b> <b>o ${hm(f.dep)}</b>${sp}${za!==null?`, za ${cz(Math.max(0,za))}`:`, na miejscu ${hm(x.arr)}`}</summary>
  ${!zyw&&pl&&x.arr-pl>=10?`<p class="nie2">To ok. ${do5(x.arr-pl)} min później niż w planie.</p>`:''}<ol>${x.doj>1?`<li>Pieszo ok. ${x.doj} min do przystanku ${przyst(f.od)}, wyjdźcie o ${hm(x.wyj)}</li>`:''}${x.E.map(e=>e.l?`<li><b class="nr">${e.l}</b> ${hm(e.dep)} ${przyst(e.od)}, wysiadacie ${hm(e.arr)} ${przyst(e.do)}</li>`:e.prom?`<li>Prom, razem z czekaniem ok. godziny</li>`:e.pie>3?`<li>Przejście na przystanek ${przyst(e.do)}, ok. ${e.pie} min</li>`:'').join('')}${x.kon>1?`<li>Pieszo ok. ${x.kon} min do celu, na miejscu ok. ${hm(x.arr)}</li>`:''}</ol>
  ${n2.length?`<p><b>Następne:</b> ${n2.join(', ')}</p>`:''}${os?`<p><b>Ostatni sensowny powrót:</b> ${os.E.find(e=>e.l).l} o ${hm(os.E.find(e=>e.l).dep)}, w hotelu ok. ${hm(os.arr)}</p>`:''}
- <div class="inne" data-inne="${id}">${bOtw[id]?inneBusy(i,z,k):''}</div><div class="row">${ext(zywo(f.od),'Na żywo')}<a class="btn" href="${smsy(f.od)}">Pytaj SMS-em</a></div>
- <label class="spoz">Przyjedzie o <input type="time" data-spoz="${id}|${f.dep}" value="${op!==undefined?go(f.dep+op):''}"></label><p class="mut">Przystanek ma numer ${f.od}. Wpiszcie godzinę z odpowiedzi, a policzymy opóźnienie. SMS jest płatny według Waszego operatora. Rozkład pobrany ${+BUS.od.slice(8)}.${BUS.od.slice(5,7)}.${BUS.od.slice(0,4)}.</p></details>`}
+ <div class="inne" data-inne="${id}">${bOtw[id]?inneBusy(i,z,k):''}</div><div class="row">${ext(zywo(f.od),'Na żywo')}</div>
+ <label class="spoz">Przyjedzie o <input type="time" data-spoz="${id}|${f.dep}" value="${op!==undefined?go(f.dep+op):''}"></label><p class="mut">Przystanek ma numer ${f.od}. Wpiszcie godzinę z „Na żywo”, a policzymy opóźnienie. Nie wysyłajcie SMS-ów na numer z tabliczki (5061 1010), to numer o podwyższonej opłacie. Rozkład pobrany ${+BUS.od.slice(8)}.${BUS.od.slice(5,7)}.${BUS.od.slice(0,4)}.</p></details>`}
 /* minuty odliczają się same */
 let bNow='';
 setInterval(()=>{if(document.hidden||tab!=='plan'||open)return;const n=malta(),d=D.DNI[day];if(n.d!==d[0]||n.t===bNow)return;bNow=n.t;let c=-1;d[5].forEach((r,i)=>{if(r[0]<=n.t)c=i});

@@ -170,7 +170,7 @@ async function loadWx(force){if(wxBusy||(!force&&wx&&Date.now()-wx.at<18e5))retu
   try{m=(await j(`${B}&latitude=35.96&longitude=14.35&daily=temperature_2m_max,precipitation_sum,wind_gusts_10m_max&models=ecmwf_ifs025,icon_seamless,gfs_seamless`)).daily}catch(e){}
   try{s=(await j('https://marine-api.open-meteo.com/v1/marine?latitude=36.01&longitude=14.31&daily=wave_height_max&timezone=Europe%2FMalta&forecast_days=8')).daily}catch(e){}
   wx={at:Date.now(),a,m,s};wxErr=false;set('wx',wx)}catch(e){wxErr=true}
- wxBusy=false;if(!open&&(tab==='wx'||tab==='plan'||tab==='today'&&!document.activeElement?.matches?.('input')))render()}
+ wxBusy=false;if(!open&&(tab==='wx'||tab==='plan'))render()}
 const dayWx=i=>wxAt(D.DNI[i][4],D.DNI[i][0]);
 function wxAt(gdz,dt){if(!wx)return null;const d=[dt,,,,gdz],q=wx.a[PN.indexOf(d[4])];if(!q)return null;const n=q.daily.time.indexOf(d[0]);if(n<0||q.daily.temperature_2m_max[n]==null)return null;const g=k=>q.daily[k][n];
  const o={c:g('weather_code'),hi:Math.round(g('temperature_2m_max')),lo:Math.round(g('temperature_2m_min')),p:g('precipitation_probability_max')??0,mm:g('precipitation_sum')??0,g:Math.round(g('wind_gusts_10m_max')??0),q,d:d[0]};
@@ -328,7 +328,7 @@ document.addEventListener('change',e=>{const s=e.target.dataset?.spoz;if(!s)retu
 ukladaj();
 /* ---------- widoki ---------- */
 const m0=malta(),t0=D.DNI.findIndex(x=>x[0]===m0.d);
-let tab='today',day=Math.max(0,t0),open=null,mapDay=t0,back=0,wday=Math.max(0,t0);
+let tab='plan',day=Math.max(0,t0),open=null,mapDay=t0,back=0,wday=Math.max(0,t0);
 const daybar=(a,cur,all)=>`<div class="days">${all?`<button data-${a}="-1" class="${cur<0?'on':''}"><b>∗</b>całość</button>`:''}${D.DNI.map((x,i)=>`<button data-${a}="${i}" class="${i===cur?'on':''}">${x[1]}<b>${+x[0].slice(8)}</b></button>`).join('')}</div>`;
 let edyt=false,fil='';
 const FIL=[['','Wszystkie'],['z','Zmieszczą się'],['w','Warto'],['p','Perełki'],['d','Pod dachem'],['g','Gratis']];
@@ -424,7 +424,7 @@ function detail(id){const p=D.P[id],teen=get('teen',false),g=get('game',{})[id]|
  ${f?`<p class="cr mut">Zdjęcie: <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.f)}">${f.a?esc(f.a)+', ':'autor i licencja na '}Wikimedia Commons</a></p>`:''}</div>`}
 function render(){if(map){map.remove();map=null;me=null}
  app.innerHTML=open?detail(open):V[tab]();if(tab==='map'&&!open)drawMap();
- $('#nav').innerHTML=[['today','Dziś',ic.dzis],['plan','Plan',ic.plan],['map','Mapa',ic.map],['game','Gra',ic.game],['bag','Bagaż',ic.bag],['hotel','Hotel',ic.hotel],['more','Więcej',ic.more]].map(([k,n,i])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${i}${n}</button>`).join('');
+ $('#nav').innerHTML=[['plan','Plan',ic.plan],['map','Mapa',ic.map],['wx','Pogoda',ic.wx],['game','Gra',ic.game],['bag','Bagaż',ic.bag],['hotel','Hotel',ic.hotel],['more','Więcej',ic.more]].map(([k,n,i])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${i}${n}</button>`).join('');
  document.querySelectorAll('.days .on').forEach(b=>b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.clientWidth/2+30);ui()}
 const keep=()=>{const y=scrollY;render();scrollTo(0,y)};
 let resetArm=0;
@@ -463,61 +463,6 @@ document.addEventListener('change',e=>{const x=e.target.dataset;
  else if(x.zamien&&e.target.value!==''){const i=+x.zamien,j=+e.target.value;[zam[i],zam[j]]=[zam[j],zam[i]];set('zam',zam);ukladaj();day=j;render();scrollTo(0,0);toast(`Zamienione. ${D.DNI[j][2]} jest teraz ${D.DNI[j][1]} ${+D.DNI[j][0].slice(8)}.${PD[j].v.on.some(k=>!otw(k,D.DATY[j][0]))||PD[i].v.on.some(k=>!otw(k,D.DATY[i][0]))?' Coś jest wtedy zamknięte i wypadło z planu, sprawdźcie listę.':''}`,7000)}});
 document.addEventListener('input',e=>{if(e.target.dataset.note)set('note'+e.target.dataset.note,e.target.value)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;if(tr&&!tr.paused)wake(true);const n=$('#note');if(document.activeElement!==n)loadWx()}});
-/* ---------- dziś i „zgubiłem się” ---------- */
-ic.dzis=I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>');
-const HOTEL='db Seabank Resort + Spa, Marfa Road, Mellieha, Malta';
-const kolacja=()=>get('kolacja','18:00');
-const dni=n=>n===1?'dzień':'dni';
-const zgubBtn=()=>'<button class="sos szer" data-tab="lost">Zgubiłem się</button>';
-/* dokąd prowadzi dany wiersz planu */
-function cel(r){if(!r)return null;const x=r[4]||{},k=x.do||r[3];
- if(k==='hotel'||x.f==='zam'||/kolacja w hotelu/i.test(r[1]))return[HOTEL,'do hotelu'];
- if(k==='sklep')return[D.SKL[0][3],"do sklepu Welbee's"];
- if(D.P[k])return[D.P[k].c,D.P[k].n];
- if(/Submarine/.test(r[1]))return['The Submarine, 19 Old Theatre Street, Valletta','na obiad'];
- if(/Transfer na lotnisko/.test(r[1]))return[HOTEL,'do hotelu (miejsce zbiórki)'];
- return null}
-const nazwaW=r=>{const x=r[4]||{};if(!x.bus)return r[1];return x.do==='hotel'?'Powrót do hotelu':x.do==='sklep'?'Jedziemy na zakupy':D.P[x.do]?'Jedziemy: '+D.P[x.do].n:r[1]};
-const kafel=(h,r,cls='')=>`<div class="box ${cls}"><p class="mut">${h}</p><h3>${r[0]} ${esc(nazwaW(r))}</h3>${r[2]?`<p>${esc(r[2])}</p>`:''}</div>`;
-function pogodaDzis(i,naMiejscu){const w=i<0?null:dayWx(i),gdz=i<0?0:Math.max(0,PN.indexOf(D.DNI[i][4])),c=wx&&Date.now()-wx.at<108e5?wx.a[gdz].current:null;
- if(!w&&!c)return '<button class="box pog" data-tab="wx">'+W.part+'<span>Pogoda: brak świeżej prognozy. Dotknij, aby sprawdzić.</span></button>';
- const t=[c?`Teraz ${PN[gdz]}: ${Math.round(c.temperature_2m)}°, ${wn(c.weather_code)}.`:'',w&&naMiejscu?`Dziś do ${w.hi}°, deszcz ${w.p}%, porywy ${w.g} km/h. Ubiór: ${wear(w)}.`:''].filter(Boolean).join(' ');
- return `<button class="box pog" data-tab="wx">${W[wk(c?c.weather_code:w.c)]}<span>${t}</span></button>`}
-V.today=()=>{const n=malta(),i=D.DNI.findIndex(x=>x[0]===n.d),left=diff(D.DNI[0][0],n.d),h=(a,b,c)=>`<div class="now-w"><p>${a}</p><div class="t">${b}</div><p>${c}</p></div><div class="hull"></div>`;
- if(left>0)return h('Do wylotu na Maltę',`${left} ${dni(left)}`,'Wylot 31.01.2027 z Katowic')+`<div class="pad">${pogodaDzis(-1)}<button class="yel szer" data-tab="bag">Lista do spakowania</button>${zgubBtn()}</div>`;
- if(i<0)return h('Malta 2027','Do zobaczenia!',`Punkty z gry: ${pts()}`)+`<div class="pad"><button class="yel szer" data-tab="plan">Przejrzyj plan wyjazdu</button></div>`;
- const wylot=i===D.DNI.length-1,kol=kolacja();
- /* w planie kolacja ma umowną godzinę, podmieniamy ją na ustawioną */
- const R=D.DNI[i][5].map(r=>/kolacja w hotelu/i.test(r[1])&&r[0]<kol?[kol,...r.slice(1)]:r);
- let c=-1;R.forEach((r,j)=>{if(r[0]<=n.t)c=j});
- const teraz=R[c],potem=R[c+1],trwa=teraz&&(!teraz[4]?.k||n.t<teraz[4].k);
- const dok=trwa&&cel(teraz)||cel(potem)||(!potem?[HOTEL,'do hotelu']:null);
- return h(`${D.DNI[i][1]} ${+n.d.slice(8)}.${n.d.slice(5,7)}, na Malcie ${n.t}`,'Dziś',D.DNI[i][2])+`<div class="pad">
- ${teraz?kafel(trwa?'Teraz':'Przed chwilą',teraz):''}${potem?kafel('Za chwilę, za '+cz(mi(potem[0])-mi(n.t)),potem):''}
- ${dok?ext(route(dok[0]),`${ic.go} Prowadź: ${esc(dok[1])}`,'blue szer'):''}
- ${pogodaDzis(i,true)}
- <div class="box">${wylot?'<h3>Transfer na lotnisko 19:00</h3><p>Dziś bez kolacji w hotelu. Godzinę transferu potwierdźcie u rezydenta.</p>':`<h3>Kolacja od ${kol}</h3><label class="pole">Zmień po zameldowaniu <input type="time" data-kolacja value="${kol}"></label>`}</div>
- <button class="szer" data-tab="plan">Cały plan dnia</button>${zgubBtn()}</div>`};
-/* numery rodziców zostają tylko w tym telefonie */
-const tel=()=>get('tel',['','']);
-const numer=s=>{let t=s.replace(/[^\d+]/g,'').replace(/^00/,'+');return /^\d{9}$/.test(t)?'+48'+t:t};
-V.lost=()=>{const t=tel(),kto=['mamy','taty'],jest=t.some(Boolean);
- return `<div class="now-w sos-h" lang="en"><h1>I am lost.</h1><p>Please help me call my parents. We are from Poland.</p></div><div class="pad">
- <div class="box" lang="en"><p class="mut">Our hotel</p><h2>db Seabank Resort + Spa</h2><p><b>Marfa Road, Mellieħa, Malta</b><br>Hotel phone: +356 2289 1000</p></div>
- ${t.map((x,j)=>x?`<a class="btn yel szer duzy" href="tel:${esc(x)}">Zadzwoń do ${kto[j]}<br>${esc(x)}</a>`:'').join('')}
- <a class="btn sos szer duzy" href="tel:112">Zadzwoń 112</a>
- <a class="btn szer" href="tel:+35622891000">Zadzwoń do hotelu</a>
- ${ext(route(HOTEL),`${ic.go} Prowadź do hotelu`,'blue szer')}
- <p><b>Co robić:</b> stań w miejscu. Pokaż ten ekran policjantowi, obsłudze sklepu albo rodzinie z dziećmi. Nigdzie z nikim nie odchodź.</p>
- <details ${jest?'':'open'}><summary>Dla rodzica: numery telefonów</summary>${t.map((x,j)=>`<label class="pole">Telefon ${kto[j]} <input type="tel" data-tel="${j}" value="${esc(x)}" placeholder="np. 600 000 000"></label>`).join('')}<p class="mut">Numery zapisują się tylko w tym telefonie. Wpisz je w telefonie każdego dziecka.</p></details></div>`};
-document.addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;
- if(d.tel!==undefined){const t=tel();t[+d.tel]=numer(e.target.value);set('tel',t);keep()}
- else if('kolacja' in d){if(e.target.value)set('kolacja',e.target.value);keep()}});
-let dzisT='';
-setInterval(()=>{if(document.hidden||tab!=='today'||open||document.activeElement?.matches?.('input'))return;const n=malta(),k=n.d+n.t;if(k!==dzisT){dzisT=k;keep()}},5000);
-const hotel0=V.hotel,more1=V.more;
-V.hotel=()=>hotel0().replace('<div class="pad">','<div class="pad">'+zgubBtn());
-V.more=()=>more1().replace('<div class="pad">','<div class="pad"><button class="szer" data-tab="wx">'+ic.wx+' Pogoda</button>');
 render();loadWx();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 

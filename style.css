@@ -74,3 +74,5 @@ mark{background:var(--yel);color:#14233a;border-radius:5px;padding:0 6px;font-we
 .tl .bus li{display:list-item;padding-bottom:0;margin:6px 0}.tl .bus li::before{display:none}.tl .bus .row{margin:8px 0}.tl .bus .btn{background:var(--blue);color:#fff}
 .bus summary b:not(.nr){font-weight:800}
 @media(max-width:480px){.bus summary{font-size:15px}.bus{padding:0 9px}}
+.stop .row.male{grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}.stop .row.male>*{flex-direction:column;gap:2px;padding:6px 2px;min-height:50px;font-size:14.5px;line-height:1.1;border-radius:10px}.stop .row.male .yel{grid-column:auto}
+.stop .row.male .caly{grid-column:1/-1;flex-direction:row;min-height:38px;padding:4px;background:none;color:var(--link);font-weight:500;font-size:15px}

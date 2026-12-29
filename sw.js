@@ -1,4 +1,4 @@
-const V='malta-17',CORE=['./','index.html','style.css','leaflet.css','leaflet.js','dane.js','rozklad.js','app.js','manifest.json','icon.svg','icon.png'];
+const V='malta-18',CORE=['./','index.html','style.css','leaflet.css','leaflet.js','dane.js','rozklad.js','app.js','manifest.json','icon.svg','icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='obrazy'&&x!=='glos').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;

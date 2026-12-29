@@ -126,7 +126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!
 document.addEventListener('change',e=>{const i=e.target.dataset.skw;if(i===undefined)return;const s=sklad();s.k[+i]=+e.target.value;set('sklad',s);keep()});
 const gdzie=k=>PD.map((x,i)=>x.L.includes(k)?i:-1).filter(i=>i>=0);
 const moze=k=>D.DATY.map((_,i)=>i).filter(i=>D.PR[zam[i]].pl.some(x=>x[0]===k));
-const NIE=['comino','wiezamarii','nadur','fontanella','merchants','manoel'];
+const NIE=['coral','comino','wiezamarii','nadur','fontanella','merchants','manoel'];
 /* cofa to, co przełącznik dorzucił i usunął */
 function cofnij(v,k){const x=v.a[k];if(!x)return;v.on=[...v.on.filter(y=>!x.d.includes(y)),...x.u.filter(y=>!v.on.includes(y))];delete v.a[k];delete v.z[k];if(!Object.values(v.a).some(y=>y.s))v.s=''}
 /* dobiera darmowe miejsca do wolnego czasu: najpierw perełki */

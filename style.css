@@ -64,3 +64,4 @@ mark{background:var(--yel);color:#14233a;border-radius:5px;padding:0 6px;font-we
 .pin.byl{background:#17723c}button.zal,.stop .row .zal{background:#17723c;color:#fff}.stop .row .caly{grid-column:1/-1}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:16px}.leg b{flex:1 1 100%}.leg span{display:inline-flex;align-items:center}.leg i{font-style:normal}
 .leaflet-popup-content button{margin-top:6px}.dor tr:last-child td{font-weight:400;border-top:1px solid var(--line)}
+.zob{margin:8px 0 0;font-size:17px;line-height:1.35}

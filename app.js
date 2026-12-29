@@ -58,27 +58,31 @@ const DN={1:'poniedziałki',2:'wtorki',3:'środy',4:'czwartki',5:'piątki',6:'so
 const mi=t=>+t.slice(0,2)*60+ +t.slice(3),go=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},do5=m=>Math.ceil(m/5)*5;
 const cz=m=>m<60?m+' min':Math.floor(m/60)+' godz.'+(m%60?' '+m%60+' min':'');
 let zam=get('zam',[0,1,2,3,4,5,6,7]);if(!Array.isArray(zam)||[...zam].sort().join()!=='0,1,2,3,4,5,6,7')zam=[0,1,2,3,4,5,6,7];
-const wyb0=n=>{const p=D.PR[n],o=(get('wyb',{})||{})[n]||{},all=p.pl.map(x=>x[0]);const ord=(o.o||[]).filter(k=>all.includes(k));return{o:[...ord,...all.filter(k=>!ord.includes(k))],on:Array.isArray(o.on)?o.on.filter(k=>all.includes(k)):p.pl.filter(x=>x[2]).map(x=>x[0]),m:o.m||{},x:o.x||[]}};
+const wyb0=n=>{const p=D.PR[n],o=(get('wyb',{})||{})[n]||{},all=p.pl.map(x=>x[0]);const ord=(o.o||[]).filter(k=>all.includes(k));return{o:[...ord,...all.filter(k=>!ord.includes(k))],on:Array.isArray(o.on)?o.on.filter(k=>all.includes(k)):p.pl.filter(x=>x[2]).map(x=>x[0]),m:o.m||{},x:o.x||[],z:o.z||{},a:o.a||{},s:o.s||''}};
 const zapisz=(n,v)=>{const w=get('wyb',{});if(v)w[n]=v;else delete w[n];set('wyb',w);ukladaj()};
-const ile=(n,k,v)=>v.m[k]||D.PR[n].pl.find(x=>x[0]===k)[1];
+/* ile minut wystarczy z zewnątrz; 0 = można pominąć */
+const ZEW={angelo:20,gozo:60,wieza:20,popeye:40,mosta:10,palac:10,elmo:15,vilhena:10,inkwizytor:5,katakumby:0};
+const ile=(n,k,v)=>v.z&&v.z[k]?ZEW[k]:v.m[k]||D.PR[n].pl.find(x=>x[0]===k)[1];
 const otw=(k,d)=>{const o=D.OTW[k];return !o||o[0].includes(wdn(d))};
 function droga(a,b){const za=D.ZON[a],zb=D.ZON[b],km=dist(D.P[a].ll,D.P[b].ll)*1.35;
- if((za==='trzy')!==(zb==='trzy')&&(za==='val'||zb==='val'))return[30,'promem przez port'];
- if((za==='sli')!==(zb==='sli')&&(za==='val'||zb==='val'))return[30,'promem przez port'];
+ if((za==='trzy')!==(zb==='trzy')&&(za==='val'||zb==='val'))return[30,'autobusem na karcie albo płatnym promem'];
+ if((za==='sli')!==(zb==='sli')&&(za==='val'||zb==='val'))return[30,'autobusem na karcie albo płatnym promem'];
+ if((a==='gardjola')!==(b==='gardjola')&&za==='trzy'&&zb==='trzy')return[20,'spacerem wokół mariny'];
+ if((za==='armier')!==(zb==='armier'))return[20,'taksówką'];
  if((za==='comino')!==(zb==='comino'))return[60,'łodzią, z czekaniem'];
  if(km<=1.9||(za==='mx'&&zb==='mx'))return[Math.max(5,do5(km/4.2*60)),'spacerem'];
  return[do5(15+km/18*60),'autobusem, z czekaniem']}
 /* n = program, d = data, v = wybór; zwraca listę [godzina, tytuł, uwaga, miejsce, dodatki] */
-function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{}]),W=[];let t=mi(p.s),prev=null,fx=p.fix.filter(f=>!v.x.includes(f[0])).map(f=>[...f]);
- const L=v.o.filter(k=>v.on.includes(k)&&otw(k,d));
- const stale=f=>{t=do5(Math.max(t,mi(f[1])));R.push([go(t),f[3],f[4],null,{k:go(t+f[2]),f:f[0]}]);t+=f[2]};
+function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{}]),W=[];let t=mi(v.s||p.s),prev=null,fx=p.fix.filter(f=>!v.x.includes(f[0])).map(f=>[...f]);
+ const L=v.o.filter(k=>v.on.includes(k)&&(v.z&&v.z[k]||otw(k,d)));
+ const stale=f=>{if(f[0]==='bas'&&prev&&D.STR[D.ZON[prev]][1]>20){const s=D.STR[D.ZON[prev]];t=do5(t);R.push([go(t),'Powrót do hotelu',`Ok. ${cz(s[1])} drogi`,null,{bus:1}]);t+=s[1];prev=null}t=do5(Math.max(t,mi(f[1])));R.push([go(t),f[3],f[4],null,{k:go(t+f[2]),f:f[0]}]);t+=f[2]};
  L.forEach((k,i)=>{const du=ile(n,k,v),s=D.STR[D.ZON[k]];let tr;
   if(!prev&&p.hot){R.push([go(t),s[0],[s[2],p.n].filter(Boolean).join('. '),null,{bus:1}]);tr=[s[1],'']}else if(!prev)tr=[0,''];else tr=droga(prev,k);
   while(fx.length&&t+tr[0]+du/2>mi(fx[0][1])+25)stale(fx.shift());
-  let a=do5(t+tr[0]),o=D.OTW[k],w='';
+  let a=do5(t+tr[0]),o=v.z&&v.z[k]?null:D.OTW[k],w='';
   if(o&&a<mi(o[1]))a=mi(o[1]);
   if(o&&a>mi(o[2]))w=`Ostatnie wejście zwykle o ${o[2].replace(/^0/,'')}. Przesuńcie to miejsce wcześniej.`;
-  let e=a+du,ev='';
+  let e=a+du,ev=k==='coral'?'Brak barierek. Trzymajcie się kilku kroków od krawędzi, przy silnym wietrze pomińcie.':k==='peters'?'Tylko przy spokojnym morzu i suchej skale.':k==='sanap'?'Brak barierek, przy silnym wietrze pomińcie.':'';
   if((k==='barrakka'||k==='bateria')&&wdn(d)<7)for(const s of[720,960])if(a<=s&&s-a<=60){e=Math.max(e,s+10);ev='Zdążycie na strzał z armat o '+go(s)+'.';break}
   if(k==='golden'){const z=mi(D.SUN[D.DATY.findIndex(x=>x[0]===d)]||'17:30');if(a<=z&&z-a<=150){e=Math.max(e,z+5);ev='Zostajecie na zachód słońca o '+go(z)+'.'}}
   if(w)W.push(D.P[k].n);
@@ -90,7 +94,7 @@ function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{
  if(p.kon){R.push([p.kon[1],p.kon[2],p.kon[3],null,{}])}
  else R.push([go(Math.max(do5(kon),1080)),'Obiadokolacja w hotelu','',null,{}]);
  const lim=p.kon?mi(p.kon[0]):1110;
- return{R,L,kon:do5(kon),poz:kon>lim,lim,W}}
+ return{R,L,T:L.filter(k=>!(v.z&&v.z[k])),kon:do5(kon),poz:kon>lim,lim,W}}
 const dzien=i=>{const n=zam[i],v=wyb0(n);return{n,v,d:D.DATY[i][0],...plan(n,D.DATY[i][0],v)}};
 let PD=[];
 function ukladaj(){PD=D.DATY.map((_,i)=>dzien(i));D.DNI=D.DATY.map((x,i)=>{const p=D.PR[zam[i]];return[x[0],x[1],p.t,p.g,p.w,PD[i].R,p.b]})}
@@ -102,12 +106,12 @@ const kol=w=>w>=18?0:w>=13?1:w===12?2:3;
 const suma=c=>{const s=sklad();return s?s.a*c[0]+s.k.reduce((x,w)=>x+c[kol(w)],0):c[0]};
 const bus=()=>{const r=D.KOSZT[0].slice(1),s=sklad();return s?s.a*r[0]+s.k.reduce((x,w)=>x+(w<=10?r[3]:r[0]),0):r[0]};
 const prom=D.KOSZT[1].slice(1),naGozo=l=>l.some(k=>/^g(ozo|z|w)/.test(D.ZON[k]));
-const rach=l=>[...l.filter(k=>D.CEN[k]).map(k=>[D.P[k].n,suma(D.CEN[k]),D.CEN[k][4]]),...(naGozo(l)?[['Prom na Gozo w obie strony',suma(prom),0]]:[])];
+const rach=(l,g=l)=>[...l.filter(k=>D.CEN[k]).map(k=>[D.P[k].n,suma(D.CEN[k]),D.CEN[k][4]]),...(naGozo(g)?[['Prom na Gozo w obie strony',suma(prom),0]]:[])];
 const osoby=(n,j,k,w)=>n+' '+(n===1?j:n%10>1&&n%10<5&&(n%100<12||n%100>14)?k:w);
 const kogo=()=>{const s=sklad();return s?osoby(s.a,'dorosły','dorosłych','dorosłych')+(s.k.length?' + '+osoby(s.k.length,'dziecko','dzieci','dzieci'):''):'dorosły'};
 let skOpen=false;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-rodz]'))return;tab='plan';open=null;edyt=false;skOpen=true;render();$('.sum').scrollIntoView({block:'start'});scrollBy(0,-12)});
-function skPanel(l){const s=sklad()||{a:1,k:[]},gr={a:8,k:BAG.r.flatMap(r=>r.k)},ten=x=>JSON.stringify([x.a,[...x.k].sort()])===JSON.stringify([s.a,[...s.k].sort()]),R=rach(l),razem=R.reduce((x,r)=>x+r[1],0),W=[...new Set(PD.flatMap(x=>x.L))],tyg=rach(W).reduce((x,r)=>x+r[1],0),tax=56*s.a;
+function skPanel(l,g=l){const s=sklad()||{a:1,k:[]},gr={a:8,k:BAG.r.flatMap(r=>r.k)},ten=x=>JSON.stringify([x.a,[...x.k].sort()])===JSON.stringify([s.a,[...s.k].sort()]),R=rach(l,g),razem=R.reduce((x,r)=>x+r[1],0),W=[...new Set(PD.flatMap(x=>x.L))],tyg=rach([...new Set(PD.flatMap(x=>x.T))],W).reduce((x,r)=>x+r[1],0),tax=56*s.a;
  return `<div class="box skl"><h3>Dla kogo liczyć?</h3><div class="row">${BAG.r.map((r,i)=>`<button data-sk="r${i}" class="${ten({a:2,k:r.k})?'blue':''}"><span>${r.n}<small>dzieci: ${r.k.join(' i ')} lat</small></span></button>`).join('')}<button data-sk="g" class="${ten(gr)?'blue':''}">Cała grupa, 15 osób</button></div>
  <div class="skw"><b>Dorośli</b><button data-sk="a-" aria-label="Mniej dorosłych" ${s.a<=1?'disabled':''}>−</button><b>${s.a}</b><button data-sk="a+" aria-label="Więcej dorosłych">+</button></div>
  ${s.k.map((w,i)=>`<div class="skw"><b>Dziecko ${i+1}</b><select data-skw="${i}" aria-label="Wiek dziecka ${i+1}">${Array.from({length:12},(_,j)=>j+6).map(x=>`<option value="${x}" ${x===w?'selected':''}>${x} lat</option>`).join('')}</select><button data-sk="x${i}">Usuń</button></div>`).join('')}
@@ -122,7 +126,25 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!
 document.addEventListener('change',e=>{const i=e.target.dataset.skw;if(i===undefined)return;const s=sklad();s.k[+i]=+e.target.value;set('sklad',s);keep()});
 const gdzie=k=>PD.map((x,i)=>x.L.includes(k)?i:-1).filter(i=>i>=0);
 const moze=k=>D.DATY.map((_,i)=>i).filter(i=>D.PR[zam[i]].pl.some(x=>x[0]===k));
-function przel(i,k){const n=zam[i],v=wyb0(n);v.on=v.on.includes(k)?v.on.filter(x=>x!==k):[...v.on,k];zapisz(n,v)}
+const NIE=['comino','wiezamarii','nadur','fontanella','merchants','manoel'];
+/* cofa to, co przełącznik dorzucił i usunął */
+function cofnij(v,k){const x=v.a[k];if(!x)return;v.on=[...v.on.filter(y=>!x.d.includes(y)),...x.u.filter(y=>!v.on.includes(y))];delete v.a[k];delete v.z[k];if(!Object.values(v.a).some(y=>y.s))v.s=''}
+/* dobiera darmowe miejsca do wolnego czasu: najpierw perełki */
+function dobierz(i,v,cel){const n=zam[i],d=D.DATY[i][0],pl=D.PR[n].pl,et=k=>({p:0,w:1,c:2})[pl.find(x=>x[0]===k)[3]],inne=PD.flatMap((q,j)=>j===i?[]:q.L),add=[];let s=v.s;
+ for(let r=0;r<4;r++){const te=plan(n,d,v);if(te.kon>=cel-10&&r)break;let naj=null;
+  for(const g of s?[s]:['',...(mi(D.PR[n].s)>480?['08:00']:[])])for(const k of v.o){if(v.on.includes(k)||D.CEN[k]||NIE.includes(k)||inne.includes(k)||!otw(k,d)||(k==='wiezienie'||k==='schronmosta'))continue;
+   const w={...v,s:g,on:[...v.on,k]},q=plan(n,d,w);if(q.poz||q.W.length>te.W.length||!q.L.includes(k))continue;
+   const zach=x=>x.R.some(y=>/zachód/.test(y[2]||'')),oc=et(k)*1000+(g?200:0)+(/plus/.test(D.P[k].t)?300:0)+(zach(te)&&!zach(q)?5000:0)+q.kon/10;if(!naj||oc<naj.oc)naj={k,g,oc}}
+  if(!naj)break;v.on=[...v.on,naj.k];v.s=naj.g;s=naj.g;add.push(naj.k)}
+ return add}
+function zewn(i,k){const n=zam[i],v=wyb0(n),byl=PD[i].kon,s0=v.s;
+ if(v.a[k]){cofnij(v,k);zapisz(n,v);toast(`${D.P[k].n}: wchodzicie do środka. Wrócił poprzedni plan.`,4000);return}
+ const u=k==='gozo'&&v.on.includes('wiezienie')?['wiezienie']:ZEW[k]===0?[k]:[];v.on=v.on.filter(y=>!u.includes(y));if(ZEW[k])v.z[k]=1;
+ const d=dobierz(i,v,byl);v.a[k]={d,u,s:v.s!==s0};zapisz(n,v);
+ toast(`<b>${D.P[k].n}</b>: ${ZEW[k]?'tylko z zewnątrz, 0 €':'pominięte'}.<br>${d.length?'Dorzucone: <b>'+d.map(y=>D.P[y].n).join(', ')+'</b>.':'W zwolnionym czasie nic darmowego się nie mieści, macie luźniejszy dzień.'}${v.s!==s0?' Wychodzicie o '+v.s.replace(/^0/,'')+'.':''} Koniec dnia o ${go(PD[i].kon)}.`,9000)}
+const zewBtn=(i,k)=>{if(!(k in ZEW))return'';const v=PD[i].v,on=!!v.a[k];return `<button data-zew="${i}|${k}" class="caly">${on?'Jednak wejdziemy do środka':ZEW[k]?'Tylko z zewnątrz':'Pomiń, podziemia są też w Grocie'}</button>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-zew]');if(!b)return;const[i,k]=b.dataset.zew.split('|');zewn(+i,k);keep()});
+function przel(i,k){const n=zam[i],v=wyb0(n);if(v.a[k]){const bylo=v.on.includes(k);cofnij(v,k);if(bylo)v.on=v.on.filter(x=>x!==k);else if(!v.on.includes(k))v.on.push(k);zapisz(n,v);return}v.on=v.on.includes(k)?v.on.filter(x=>x!==k):[...v.on,k];zapisz(n,v)}
 /* przesunięcie tylko względem miejsc wybranych */
 function rusz(i,k,s){const n=zam[i],v=wyb0(n),L=PD[i].L,j=L.indexOf(k),z=L[j+s];if(!z)return;const a=v.o.indexOf(k),b=v.o.indexOf(z);v.o[a]=z;v.o[b]=k;zapisz(n,v)}
 function proba(i,k){const n=zam[i],v=wyb0(n);v.on=[...v.on,k];return plan(n,D.DATY[i][0],v)}
@@ -131,7 +153,7 @@ function deszcz(i){const n=zam[i],v=wyb0(n),d=D.DATY[i][0];v.on=[];for(const k o
 /* plan w linku dla grupy */
 const kod=()=>btoa(JSON.stringify({z:zam,w:get('wyb',{})})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function odkoduj(s){try{const o=JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/')));if(!Array.isArray(o.z)||[...o.z].sort().join()!=='0,1,2,3,4,5,6,7'||typeof o.w!=='object')return null;
- const w={};for(const n in o.w){if(!D.PR[n])continue;const al=D.PR[n].pl.map(x=>x[0]),q=o.w[n]||{},f=l=>Array.isArray(l)?l.filter(k=>al.includes(k)):[];w[n]={o:f(q.o),on:f(q.on),m:{},x:Array.isArray(q.x)?q.x.filter(x=>x==='ob'||x==='par'||x==='zam'||x==='bas'):[]};for(const k in q.m||{})if(al.includes(k)&&+q.m[k]>=10&&+q.m[k]<=300)w[n].m[k]=+q.m[k]}
+ const w={};for(const n in o.w){if(!D.PR[n])continue;const al=D.PR[n].pl.map(x=>x[0]),q=o.w[n]||{},f=l=>Array.isArray(l)?l.filter(k=>al.includes(k)):[];w[n]={o:f(q.o),on:f(q.on),m:{},x:Array.isArray(q.x)?q.x.filter(x=>x==='ob'||x==='par'||x==='zam'||x==='bas'):[],z:{},a:{},s:q.s==='08:00'?'08:00':''};for(const k in q.z||{})if(al.includes(k)&&ZEW[k])w[n].z[k]=1;for(const k in q.a||{})if(al.includes(k)&&k in ZEW&&q.a[k])w[n].a[k]={d:f(q.a[k].d),u:f(q.a[k].u),s:!!q.a[k].s};for(const k in q.m||{})if(al.includes(k)&&+q.m[k]>=10&&+q.m[k]<=300)w[n].m[k]=+q.m[k]}
  return{z:o.z,w}}catch(e){return null}}
 
 /* ---------- pogoda ---------- */
@@ -160,7 +182,7 @@ const MOD=['ecmwf_ifs025','icon_seamless','gfs_seamless'];
 function sred(o,d){const x=wx.m?wx.m.time.indexOf(d):-1,f=(k,g)=>{const v=x<0?[]:MOD.map(m=>wx.m[k+'_'+m]?.[x]).filter(z=>z!=null);return{s:[g,...v].reduce((a,b)=>a+b,0)/(v.length+1),n:v.length,v}};const r=f('precipitation_sum',o.mm),w=f('wind_gusts_10m_max',o.g);return{mm:r.s,g:Math.round(w.s),n:Math.max(r.n,w.n),de:r.v.filter(z=>z>=1).length,nd:r.n}}
 function zle(n,i){const d=D.DATY[i][0],o0=wxAt(D.PR[n].w,d);if(!o0)return null;const o={...o0,...sred(o0,d)};
  let z=Math.min(3,o.mm/4)+Math.min(4,Math.max(0,(o.g-38)/9))+o.p/100;z*=DWOR[n]||1;if(n===2&&o.w!=null)z+=o.w>=2?6:o.w>=1.5?2:0;
- const v=wyb0(n);return z+2.5*v.on.filter(k=>!otw(k,d)).length}
+ const v=wyb0(n);return z+2.5*v.on.filter(k=>!v.z[k]&&!otw(k,d)).length}
 function doradz(){const S=zam.map((n,i)=>i).filter(i=>D.PR[zam[i]].z&&D.DATY[i][0]>=malta().d),N=S.map(i=>zam[i]);if(S.length<2)return null;
  const K={};for(const n of N)for(const i of S){const z=zle(n,i);if(z===null)return null;K[n+'|'+i]=z}
  const ko=l=>l.reduce((s,n,j)=>s+K[n+'|'+S[j]]+(n===N[j]?0:.35),0);let naj=N,mn=ko(N);const teraz=mn;
@@ -221,21 +243,21 @@ const FIL=[['','Wszystkie'],['z','Zmieszczą się'],['w','Warto'],['p','Perełki
 function pasuje(i,k){if(!fil)return true;if(fil==='z'){if(!otw(k,D.DATY[i][0]))return false;const r=proba(i,k);return !r.poz&&r.W.length<=PD[i].W.length}if(fil==='d')return D.DACH.includes(k);if(fil==='g')return !D.CEN[k];return D.PR[zam[i]].pl.find(x=>x[0]===k)[3]===fil}
 const trasa=l=>'https://www.google.com/maps/dir/?api=1&travelmode='+(new Set(l.map(k=>D.ZON[k])).size===1?'walking':'transit')+'&origin='+encodeURIComponent(D.P[l[0]].c)+'&destination='+encodeURIComponent(D.P[l[l.length-1]].c)+(l.length>2?'&waypoints='+encodeURIComponent(l.slice(1,-1).slice(0,8).map(k=>D.P[k].c).join('|')):'');
 /* jeden wiersz z polem wyboru */
-function wiersz(i,k){const q=PD[i],p=D.P[k],d=D.DATY[i][0],on=q.v.on.includes(k),op=otw(k,d),et=D.PR[q.n].pl.find(x=>x[0]===k)[3],c=D.CEN[k],min=ile(q.n,k,q.v),j=q.L.indexOf(k);let st='';
+function wiersz(i,k){const q=PD[i],p=D.P[k],d=D.DATY[i][0],on=q.v.on.includes(k),op=!!q.v.z[k]||otw(k,d),et=D.PR[q.n].pl.find(x=>x[0]===k)[3],c=D.CEN[k],min=ile(q.n,k,q.v),j=q.L.indexOf(k);let st='';
  const in2=gdzie(k).filter(x=>x!==i);
  if(!op)st=`<em class="nie">Zamknięte w ${DN[wdn(d)]}</em>`;else if(!on){const r=proba(i,k);st=r.poz?`<em class="nie">Za ciasno, koniec o ${go(r.kon)}</em>`:r.W.length>q.W.length?'<em class="nie">Godziny otwarcia się nie zgrają</em>':`<em class="tak">Zmieści się, koniec o ${go(r.kon)}</em>`}
- return `<div class="wr ${on&&op?'on':''}"><label><input type="checkbox" data-wyb="${i}|${k}" ${on&&op?'checked':''} ${op?'':'disabled'}><span class="pic mini">${pic(k,320)}</span><span><b>${p.n}</b><small>${cz(min)}, ${c?(c[4]?'ok. ':'')+eur(suma(c))+(sklad()?' za wszystkich':''):'gratis'}${et==='w'?', warto':et==='p'?', <mark>perełka</mark>':''}${D.DACH.includes(k)?', pod dachem':''}${in2.length?`, macie to w planie: ${in2.map(x=>D.DATY[x][1]).join(', ')}`:''}</small>${st}</span></label>${on&&op&&edyt?`<div class="ster"><button data-rusz="${i}|${k}|-1" ${j===0?'disabled':''}>Wcześniej</button><button data-rusz="${i}|${k}|1" ${j===q.L.length-1?'disabled':''}>Później</button><button data-min="${i}|${k}|-15" ${min<=20?'disabled':''} aria-label="Skróć o 15 minut">−15 min</button><button data-min="${i}|${k}|15" ${min>=240?'disabled':''} aria-label="Wydłuż o 15 minut">+15 min</button></div>`:`<button class="inf" data-open="${k}">Opis</button>`}</div>`}
+ return `<div class="wr ${on&&op?'on':''}"><label><input type="checkbox" data-wyb="${i}|${k}" ${on&&op?'checked':''} ${op?'':'disabled'}><span class="pic mini">${pic(k,320)}</span><span><b>${p.n}</b><small>${cz(min)}, ${q.v.z[k]?'z zewnątrz, gratis':c?(c[4]?'ok. ':'')+eur(suma(c))+(sklad()?' za wszystkich':''):'gratis'}${et==='w'?', warto':et==='p'?', <mark>perełka</mark>':''}${D.DACH.includes(k)?', pod dachem':''}${in2.length?`, macie to w planie: ${in2.map(x=>D.DATY[x][1]).join(', ')}`:''}</small>${st}</span></label>${on&&op&&edyt?`<div class="ster"><button data-rusz="${i}|${k}|-1" ${j===0?'disabled':''}>Wcześniej</button><button data-rusz="${i}|${k}|1" ${j===q.L.length-1?'disabled':''}>Później</button><button data-min="${i}|${k}|-15" ${min<=20?'disabled':''} aria-label="Skróć o 15 minut">−15 min</button><button data-min="${i}|${k}|15" ${min>=240?'disabled':''} aria-label="Wydłuż o 15 minut">+15 min</button></div>`:`<button class="inf" data-open="${k}">Opis</button>`}</div>`}
 function wybor(i){const q=PD[i],on=q.L,off=q.v.o.filter(k=>!on.includes(k)),F=D.PR[q.n].fix;return `<div class="wybor"><h3>W planie</h3>${on.map(k=>wiersz(i,k)).join('')||'<p class="mut">Nic nie zaznaczone. Dzień wolny też jest dobry.</p>'}${F.map(f=>`<div class="wr ${q.v.x.includes(f[0])?'':'on'}"><label><input type="checkbox" data-stale="${i}|${f[0]}" ${q.v.x.includes(f[0])?'':'checked'}><span><b>${f[3]}</b><small>${cz(f[2])}, ok. ${f[1]}</small></span></label></div>`).join('')}${off.length?`<h3>Do wyboru</h3><div class="filtr">${FIL.map(([k,n])=>`<button data-fil="${k}" class="${fil===k?'on':''}">${n}</button>`).join('')}</div>${off.filter(k=>pasuje(i,k)).map(k=>wiersz(i,k)).join('')||'<p class="mut">Tu nic nie pasuje. Wybierzcie inny filtr.</p>'}`:''}<button class="yel szer" data-edyt="1">Gotowe, pokaż plan</button></div>`}
 const V={
 plan(){const n=malta(),d=D.DNI[day],w=dayWx(day),left=diff(D.DNI[0][0],n.d),q=PD[day];let cur=-1;if(n.d===d[0])d[5].forEach((r,i)=>{if(r[0]<=n.t)cur=i});
- const hk=q.L[1]||q.L[0]||'mdina2',P=D.PR[q.n],c=ceny(q.L),dz=rach(q.L).reduce((s,r)=>s+r[1],0),no=q.v.o.filter(k=>!q.L.includes(k)),ran=k=>otw(k,d[0])?({p:0,w:1})[P.pl.find(x=>x[0]===k)[3]]??2:9;
+ const hk=q.L[1]||q.L[0]||'mdina2',P=D.PR[q.n],c=ceny(q.T),dz=rach(q.T,q.L).reduce((s,r)=>s+r[1],0),no=q.v.o.filter(k=>!q.L.includes(k)),ran=k=>otw(k,d[0])?({p:0,w:1})[P.pl.find(x=>x[0]===k)[3]]??2:9;
  return `<div class="pic hero">${pic(day===7?'valletta2':hk,1280)}${eye}<div class="over"><p>${left>0?`Malta 2027, do wylotu ${left} ${left===1?'dzień':'dni'}`:'Malta 2027'}</p><h1>${d[2]}</h1><p>${d[3]}</p></div></div><div class="hull"></div>${daybar('day',day)}
  <div class="pad">${w?`<button class="box" style="width:100%;margin:0 0 14px;justify-content:flex-start;text-align:left" data-tab="wx">${W[wk(w.c)]}<span>${w.hi}°, ${wn(w.c)}, porywy ${w.g} km/h. ${w.bad?'Zajrzyjcie do planu B.':'Ubiór: '+wear(w)+'.'}</span></button>`:''}
- <div class="sum ${q.poz?'zle':''}"><div><b>${q.L.length}</b>${q.L.length===1?'miejsce':q.L.length>1&&q.L.length<5?'miejsca':'miejsc'}</div><div><b>${go(q.kon)}</b>${P.hot?'z powrotem':'koniec'}</div><button data-sk="otw" aria-expanded="${skOpen}"><b>${c[4]?'ok. ':''}${eur(dz)}</b>${kogo()}<u>${skOpen?'zwiń':sklad()?'zmień':'ustaw rodzinę'}</u></button></div>${skOpen?skPanel(q.L):''}
+ <div class="sum ${q.poz?'zle':''}"><div><b>${q.L.length}</b>${q.L.length===1?'miejsce':q.L.length>1&&q.L.length<5?'miejsca':'miejsc'}</div><div><b>${go(q.kon)}</b>${P.hot?'z powrotem':'koniec'}</div><button data-sk="otw" aria-expanded="${skOpen}"><b>${c[4]?'ok. ':''}${eur(dz)}</b>${kogo()}<u>${skOpen?'zwiń':sklad()?'zmień':'ustaw rodzinę'}</u></button></div>${skOpen?skPanel(q.T,q.L):''}
  ${q.poz?`<p class="alarm">Dzień jest za długi, ${P.kon?'spóźnicie się na transfer':'wrócicie dobrze po 18:00'}. Odznaczcie coś albo skróćcie.</p>`:''}${q.W.length?`<p class="alarm">Za późno na: ${q.W.join(', ')}. Przesuńcie to wyżej na liście.</p>`:''}
  <button class="yel szer" data-edyt="1" aria-expanded="${edyt}">${edyt?'Gotowe, pokaż plan':'Wybierz miejsca na ten dzień'}</button>
  ${edyt?wybor(day):''}</div>
- <ol class="tl">${d[5].map((r,i)=>{const p=r[3]&&D.P[r[3]],x=r[4]||{};return `${x.tr?`<li class="dr"><span></span><div class="x">${x.tr[1]} ok. ${x.tr[0]} min</div></li>`:''}<li class="${i===cur?'now':''}"><time>${r[0]}</time><div class="x">${i===cur?'<span class="tag">Teraz</span> ':i===cur+1&&cur>=0?'<span class="tag" style="background:var(--blue)">Następne</span> ':''}${p?`<div class="stop"><button class="pic" data-open="${r[3]}" aria-label="Otwórz: ${p.n}">${pic(r[3])}<span class="over"><h3>${p.n}</h3>${p.s}<br>zwiedzanie do ${x.k}</span></button><div class="row"><button class="yel" data-play="${r[3]}">${ic.play} Słuchaj</button><button data-open="${r[3]}">Przewodnik</button>${ext(route(p.c),ic.go+' Prowadź')}<button data-bylo="${r[3]}" class="caly ${bylo(r[3])?'zal':''}">${bylo(r[3])?'Odwiedzone ✓':'Byliśmy tu'}</button></div></div>${r[2]?`<p class="mut">${r[2]}</p>`:''}${x.w?`<p class="alarm">${x.w}</p>`:''}`:`<b>${r[1]}</b>${r[2]?`<div class="mut">${r[2]}</div>`:''}`}</div></li>`}).join('')}</ol>
+ <ol class="tl">${d[5].map((r,i)=>{const p=r[3]&&D.P[r[3]],x=r[4]||{};return `${x.tr?`<li class="dr"><span></span><div class="x">${x.tr[1]} ok. ${x.tr[0]} min</div></li>`:''}<li class="${i===cur?'now':''}"><time>${r[0]}</time><div class="x">${i===cur?'<span class="tag">Teraz</span> ':i===cur+1&&cur>=0?'<span class="tag" style="background:var(--blue)">Następne</span> ':''}${p?`<div class="stop"><button class="pic" data-open="${r[3]}" aria-label="Otwórz: ${p.n}">${pic(r[3])}<span class="over"><h3>${p.n}</h3>${p.s}<br>${q.v.z[r[3]]?'z zewnątrz':'zwiedzanie'} do ${x.k}</span></button><div class="row"><button class="yel" data-play="${r[3]}">${ic.play} Słuchaj</button><button data-open="${r[3]}">Przewodnik</button>${ext(route(p.c),ic.go+' Prowadź')}<button data-bylo="${r[3]}" class="caly ${bylo(r[3])?'zal':''}">${bylo(r[3])?'Odwiedzone ✓':'Byliśmy tu'}</button>${zewBtn(day,r[3])}</div></div><p class="zob"><b>Zobaczcie:</b> ${p.m.join(', ')}.</p><p class="zob"><b>Zadanie:</b> ${p.w}</p>${r[2]?`<p class="mut">${r[2]}</p>`:''}${x.w?`<p class="alarm">${x.w}</p>`:''}`:`<b>${r[1]}</b>${r[2]?`<div class="mut">${r[2]}</div>`:''}`}</div></li>`}).join('')}</ol>
  <div class="pad">${no.length&&!edyt?`<h2>Co jeszcze w okolicy</h2><p class="mut">Dodajcie jednym dotknięciem, godziny ułożą się same.</p>${[...no].sort((p,q)=>ran(p)-ran(q)).slice(0,6).map(k=>wiersz(day,k)).join('')}${no.length>6?`<button class="szer" data-edyt="1">Pokaż wszystkie, jeszcze ${no.length-6}</button>`:''}`:''}
  <div class="box"><h3>Plan B</h3><p>${d[6]}</p><div class="row"><button data-deszcz="${day}">Ułóż dzień na deszcz</button>${get('wyb',{})[q.n]?`<button data-przywroc="${q.n}">Przywróć plan przewodnika</button>`:''}</div>
  ${P.z?`<label class="zam">Zamień ten dzień z innym<select data-zamien="${day}"><option value="">wybierz dzień</option>${D.DATY.map((x,i)=>i!==day&&D.PR[zam[i]].z?`<option value="${i}">${x[1]} ${+x[0].slice(8)}: ${D.PR[zam[i]].t}</option>`:'').join('')}</select></label>`:''}</div>
@@ -254,7 +276,7 @@ wx(){const o=dayWx(wday),q=wx&&wx.a[0].current,first=new Date(Date.parse(D.DNI[0
  h+=doradca()+`<p>Porównujemy trzy modele: europejski, niemiecki i amerykański. Gdy się różnią, prognoza dostaje niższą ocenę.</p><div class="row"><button data-wxr="1">Odśwież</button>${ext('https://www.maltairport.com/weather/','Maltańska służba pogodowa')}</div><h2>Rady na lutową Maltę</h2>${D.RADY.map(([a,b])=>`<p><b>${a}.</b> ${b}</p>`).join('')}</div>`;return h},
 game(){const g=get('game',{}),p=pts(),rk=p>=400?'Wielki Mistrz':p>=250?'Komandor':p>=120?'Rycerz':p>=40?'Giermek':'Nowicjusz';
  return `<div class="now-w"><p>Gra terenowa</p><div class="lt"><span class="t">${p}</span><h2 style="margin:0">${rk}</h2></div><p>Dotarcie na miejsce 10, zadanie 20, dobra odpowiedź 5 punktów.</p></div><div class="hull"></div><div class="pad">${[...new Set([...PD.flatMap(x=>x.L),...Object.keys(g)])].filter(k=>D.P[k]).map(k=>{const x=g[k]||{},s=(x.here?10:0)+(x.task?20:0)+Object.values(x.q||{}).filter(Boolean).length*5;return `<button class="near" data-open="${k}" data-to="gra"><span style="text-align:left"><b>${D.P[k].n}</b><br><span class="mut">${D.P[k].w}</span></span><b>${s}/40</b></button>`}).join('')}<p class="mut">Lista pokazuje miejsca z Waszego planu. Dodacie nowe miejsce, pojawi się nowe zadanie.</p><p class="mut">Każdy zbiera punkty na swoim telefonie. Wieczorem przy kolacji porównujecie wyniki.</p><button data-reset="1">Wyzeruj punkty</button></div>`},
-more(){const wsz=[...new Set(PD.flatMap(x=>x.L))],tn=x=>{const y=D.CEN[x];return[D.P[x].n+(y[4]?' *':''),...y.slice(0,4)]},c0=[...D.KOSZT.filter(r=>r[0]!=='Prom na Gozo'||wsz.some(k=>/^g(ozo|z|w)/.test(D.ZON[k]))),...wsz.filter(k=>D.CEN[k]&&k!=='wiezienie').map(tn)],c=[...c0,['Razem',...[1,2,3,4].map(i=>c0.reduce((s,r)=>s+r[i],0))]],wol=Object.keys(D.P).filter(k=>!wsz.includes(k)&&!D.PER.includes(k));return `<div class="pad"><h2>Perełki poza szlakiem</h2><div class="siatka">${D.PER.map(k=>`<button data-open="${k}"><span class="pic">${pic(k,480)}</span><b>${D.P[k].n}</b></button>`).join('')}</div><h2>Poza planem</h2><p class="mut">Tych miejsc nie macie jeszcze w żadnym dniu. Otwórzcie i dodajcie.</p><div class="siatka">${wol.map(k=>`<button data-open="${k}"><span class="pic">${pic(k,480)}</span><b>${D.P[k].n}</b></button>`).join('')}</div>
+more(){const wsz=[...new Set(PD.flatMap(x=>x.L))],tn=x=>{const y=D.CEN[x];return[D.P[x].n+(y[4]?' *':''),...y.slice(0,4)]},c0=[...D.KOSZT.filter(r=>r[0]!=='Prom na Gozo'||wsz.some(k=>/^g(ozo|z|w)/.test(D.ZON[k]))),...[...new Set(PD.flatMap(x=>x.T))].filter(k=>D.CEN[k]&&k!=='wiezienie').map(tn)],c=[...c0,['Razem',...[1,2,3,4].map(i=>c0.reduce((s,r)=>s+r[i],0))]],wol=Object.keys(D.P).filter(k=>!wsz.includes(k)&&!D.PER.includes(k));return `<div class="pad"><h2>Perełki poza szlakiem</h2><div class="siatka">${D.PER.map(k=>`<button data-open="${k}"><span class="pic">${pic(k,480)}</span><b>${D.P[k].n}</b></button>`).join('')}</div><h2>Poza planem</h2><p class="mut">Tych miejsc nie macie jeszcze w żadnym dniu. Otwórzcie i dodajcie.</p><div class="siatka">${wol.map(k=>`<button data-open="${k}"><span class="pic">${pic(k,480)}</span><b>${D.P[k].n}</b></button>`).join('')}</div>
  <h2>Lotnisko i autobusy</h2>${D.LOT.map(([a,b])=>`<p><b>${a}:</b> ${b}</p>`).join('')}
  <h2>Co zjeść</h2><ul class="list">${D.DAN.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('')}</ul>
  <h2>Bilety na cały tydzień</h2><button class="szer" data-rodz="1">Policz dla swojej rodziny</button><table><tr><th>Euro</th><th>Dorosły</th><th>14–17</th><th>12</th><th>10</th></tr>${c.map(r=>`<tr>${r.map(x=>`<td>${typeof x==='number'?String(x.toFixed(2)).replace('.00','').replace('.',','):x}</td>`).join('')}</tr>`).join('')}</table><p class="mut">Tabela liczy tylko miejsca z Waszego planu. Gwiazdka oznacza cenę orientacyjną. Prom na Gozo kosztuje 11 €, a dzieci od 3 do 12 lat płacą 7 €. Podatek pobytowy: 8 € za noc od osoby 18+, razem 56 € za 7 nocy. Bez obiadów i trybun.</p>

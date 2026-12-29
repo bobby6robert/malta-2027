@@ -52,3 +52,15 @@ button.box{font-weight:500;line-height:1.35}button.box svg{width:34px;height:34p
 
 mark{background:var(--yel);color:#14233a;border-radius:5px;padding:0 6px;font-weight:700}
 .filtr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0 12px}.filtr button{flex:none;padding:8px 14px;font-size:16px;min-height:44px}.filtr .on{background:var(--blue);color:#fff}
+
+/* bagaż */
+.bagr>*{flex:1 1 45%}.bagr small{display:block;font-weight:500;font-size:15px}label.ck span{flex:1}nav button{padding:6px 0;font-size:13.5px}.bagk{margin:16px 0 0;flex-wrap:wrap}
+/* ceny dla rodziny */
+.sum button{display:block;background:none;color:inherit;font:inherit;padding:0 4px;min-height:0;border-radius:0;border-left:1px solid #ffffff40}.sum u{display:block;font-weight:700;color:var(--yel)}
+.skl .row>*{flex:1 1 45%;background:var(--bg)}.skl .row .blue{background:var(--blue)}.skl small{display:block;font-weight:500;font-size:15px}.skl h3{margin:18px 0 8px}.skl h3:first-child{margin-top:0}
+.skw{display:flex;align-items:center;gap:10px;padding:8px 0}.skw>b:first-child{flex:1}.skw button,.skw select,.skl>.szer:not(.yel){background:var(--bg);color:var(--ink)}.skw select{font:700 17px 'Alegreya Sans',system-ui,sans-serif;min-height:46px;border:0;border-radius:12px;padding:0 12px}
+.skw select{width:auto;flex:none;margin:0}.skw>b:first-child{white-space:nowrap}.skl td:last-child{white-space:nowrap}.skl>button.yel{background:var(--yel);color:#14233a}
+/* odwiedzone */
+.pin.byl{background:#17723c}button.zal,.stop .row .zal{background:#17723c;color:#fff}.stop .row .caly{grid-column:1/-1}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:16px}.leg b{flex:1 1 100%}.leg span{display:inline-flex;align-items:center}.leg i{font-style:normal}
+.leaflet-popup-content button{margin-top:6px}.dor tr:last-child td{font-weight:400;border-top:1px solid var(--line)}

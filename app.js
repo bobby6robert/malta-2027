@@ -96,7 +96,7 @@ function plan(n,d,v){const p=D.PR[n],R=(p.pre||[]).map(x=>[x[0],x[1],x[2],null,{
  else if(prev)kon=t+D.STR[D.ZON[prev]][1];
  if(p.kon){R.push([p.kon[1],p.kon[2],p.kon[3],null,{}])}
  else R.push([go(Math.max(do5(kon),1080)),'Obiadokolacja w hotelu','',null,{}]);
- const lim=p.kon?mi(p.kon[0]):1110;
+ const lim=p.kon?mi(p.kon[0]):1115;
  return{R,L,T:L.filter(k=>!(v.z&&v.z[k])),kon:do5(kon),poz:kon>lim,lim,W}}
 const dzien=i=>{const n=zam[i],v=wyb0(n);return{n,v,d:D.DATY[i][0],...plan(n,D.DATY[i][0],v)}};
 let PD=[];
@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!
 document.addEventListener('change',e=>{const i=e.target.dataset.skw;if(i===undefined)return;const s=sklad();s.k[+i]=+e.target.value;set('sklad',s);keep()});
 const gdzie=k=>PD.map((x,i)=>x.L.includes(k)?i:-1).filter(i=>i>=0);
 const moze=k=>D.DATY.map((_,i)=>i).filter(i=>D.PR[zam[i]].pl.some(x=>x[0]===k));
-const NIE=['coral','comino','wiezamarii','nadur','fontanella','merchants','manoel'];
+const NIE=['coral','browar','comino','wiezamarii','nadur','fontanella','merchants','manoel'];
 /* cofa to, co przełącznik dorzucił i usunął */
 function cofnij(v,k){const x=v.a[k];if(!x)return;v.on=[...v.on.filter(y=>!x.d.includes(y)),...x.u.filter(y=>!v.on.includes(y))];delete v.a[k];delete v.z[k];if(!Object.values(v.a).some(y=>y.s))v.s=''}
 /* dobiera darmowe miejsca do wolnego czasu: najpierw perełki */
@@ -373,7 +373,7 @@ more(){const wsz=[...new Set(PD.flatMap(x=>x.L))],tn=x=>{const y=D.CEN[x];return
  <h2>Lotnisko i autobusy</h2>${D.LOT.map(([a,b])=>`<p><b>${a}:</b> ${b}</p>`).join('')}
  <h2>Co zjeść</h2><ul class="list">${D.DAN.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('')}</ul>
  <h2>Kanapki z tuńczykiem</h2>${KAN.map(sklepik).join('')}
- <h2>Zakupy i coś na wieczór</h2>${SKL.map(sklepik).join('')}<p><b>Co wybrać:</b></p><ul class="list">${PIC.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('')}</ul><p class="mut">Alkohol kupią tylko osoby od 17 lat, weźcie dokument. Do puszek i butelek doliczana jest mała kaucja. Butelki do domu tylko w walizce nadawanej, 20 kg na rodzinę. Godziny otwarcia sprawdźcie na mapie.</p>
+ <h2>Zakupy i coś na wieczór</h2>${SKL.map(sklepik).join('')}${CNK.map(([n,o,l])=>`<div class="box"><h3>${n}</h3><p class="mut">${o}</p><table class="cnk">${l.map(([p,c])=>`<tr><td>${p}</td><td>${c}</td></tr>`).join('')}</table></div>`).join('')}<p><b>Co wybrać:</b></p><ul class="list">${PIC.map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('')}</ul><p class="mut">Alkohol kupią tylko osoby od 17 lat, weźcie dokument. Do puszek i butelek doliczana jest mała kaucja. Butelki do domu tylko w walizce nadawanej, 20 kg na rodzinę. Godziny otwarcia sprawdźcie na mapie.</p>
  <h2>Bilety na cały tydzień</h2><button class="szer" data-rodz="1">Policz dla swojej rodziny</button><table><tr><th>Euro</th><th>Dorosły</th><th>14–17</th><th>12</th><th>10</th></tr>${c.map(r=>`<tr>${r.map(x=>`<td>${typeof x==='number'?String(x.toFixed(2)).replace('.00','').replace('.',','):x}</td>`).join('')}</tr>`).join('')}</table><p class="mut">Tabela liczy tylko miejsca z Waszego planu. Gwiazdka oznacza cenę orientacyjną. Prom na Gozo kosztuje 11 €, a dzieci od 3 do 12 lat płacą 7 €. Podatek pobytowy: 8 € za noc od osoby 18+, razem 56 € za 7 nocy. Bez obiadów i trybun.</p>
  <h2>Zniżki i darmowe wejścia</h2>${ZNI.map(([a,b])=>`<p><b>${a}:</b> ${b}</p>`).join('')}
  <h2>Autobusy</h2><p>Karta Explore Flex na 7 dni: 27 €. Dziecięca (4–10 lat): 7 €, bez linii TD. Explore Flex rusza przy pierwszym przyłożeniu i działa 168 godzin, więc kupujemy ją w niedzielę na lotnisku i starcza do niedzieli wylotu, do tej samej godziny. Aktualne godziny pokazuje aplikacja Tallinja.</p>

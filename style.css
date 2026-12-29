@@ -82,3 +82,5 @@ mark{background:var(--yel);color:#14233a;border-radius:5px;padding:0 6px;font-we
 .wcis{grid-column:1/-1;min-height:40px;padding:6px 10px;font-size:15.5px;color:var(--link);background:none;border:1px solid var(--line)}
 .tl .bus .row{display:flex;gap:6px}.tl .bus .row>*{flex:1;padding:6px 4px;min-height:42px;font-size:15px}.czas select{max-width:130px}
 .stop .row.male .czas span{display:none}.stop .row.male .czas select{width:100%;max-width:none;font-size:14.5px;padding:2px 2px 2px 8px}
+.cnk{width:100%;margin-top:8px}.cnk td:last-child{white-space:nowrap;text-align:right;font-weight:700}
+.cnk tr:last-child td{border-top:1px solid var(--line);font-weight:400}.cnk tr:last-child td:last-child{font-weight:700}

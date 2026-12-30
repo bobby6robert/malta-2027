@@ -545,4 +545,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-inst]');if
  if(b.dataset.inst==='0'){set('bezinst',1);keep();return}
  if(inst){inst.prompt();inst=null;return}
  toast(/iPhone|iPad/.test(navigator.userAgent)?'Na iPhonie: otwórz stronę w Safari, naciśnij Udostępnij (kwadrat ze strzałką), a potem „Do ekranu początkowego”.':'Otwórz menu przeglądarki (trzy kropki) i wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.',12000)});
+/* zakładka Więcej: krótkie menu, każdy dział osobno */
+const DZ=[['jazda','Dojazd i autobusy','Lotnisko, karta, taksówki, objazdy',['Lotnisko i autobusy','Autobusy']],
+['jedz','Jedzenie i zakupy','Co zjeść, kanapki, sklepy, ceny',['Co zjeść','Kanapki z tuńczykiem','Zakupy i coś na wieczór']],
+['bilety','Bilety i zniżki','Ceny dla rodziny, darmowe wejścia',['Bilety na cały tydzień','Zniżki i darmowe wejścia']],
+['miejsca','Więcej miejsc','Perełki i miejsca poza planem',['Perełki poza szlakiem','Poza planem']],
+['numery','Ważne numery','112, hotel, biuro podróży, ubezpieczenie',['Ważne numery','Hotel']],
+['apka','Aplikacja','Instalacja, nagrania bez internetu, autorzy zdjęć',['Zainstaluj na telefonie','Nagrania bez internetu','Autorzy zdjęć']]];
+let dzial=null;const more9=V.more;
+V.more=()=>{const t=document.createElement('template');t.innerHTML=more9();const sek={};let n='';
+ for(const e of [...t.content.querySelector('.pad').children]){if(e.tagName==='H2')n=e.textContent;else if(e.matches('.box')&&!n){sek[e.querySelector('h3').textContent]=e.outerHTML;continue}sek[n]=(sek[n]||'')+e.outerHTML}
+ const znane=DZ.flatMap(d=>d[3]),reszta=Object.keys(sek).filter(k=>!znane.includes(k)&&k!=='Wspólne wydatki i zdjęcia'&&k!=='Do spakowania'),d=DZ.find(x=>x[0]===dzial);
+ if(d)return `<div class="pad"><div class="row" style="margin:14px 0"><button data-dzial="">Wróć</button></div><h1>${d[1]}</h1>${[...d[3],...(d[0]==='apka'?reszta:[])].map(k=>sek[k]||'').join('')}</div>`;
+ return `<div class="pad"><h1 style="margin:18px 0 4px">Więcej</h1>${(sek['Wspólne wydatki i zdjęcia']||'').replace(/<details open(="")?>/,'<details>')}<div class="menu">${DZ.map(x=>`<button data-dzial="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}</div></div>`};
+let menuY=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dzial]');if(!b)return;if(b.dataset.dzial)menuY=scrollY;dzial=b.dataset.dzial||null;render();scrollTo(0,dzial?0:menuY)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-tab]'))dzial=null},true);
 render();

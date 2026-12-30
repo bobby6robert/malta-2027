@@ -491,10 +491,14 @@ const wxK=V.wx;V.wx=()=>{const h=wxK();return h.replace('<div class="box"><h3>Do
 const SPL='https://cmvrlvzhbwgxlelrqvgr.supabase.co/rest/v1/rpc/group_link_view',SPK='sb_publishable_kdYqqUPKrqkLdY74UzmQIg_jP7uln-a';
 /* te same zasady co w Splitce (src/lib/split.ts), żeby kwoty zgadzały się co do grosza */
 function naWalute(b){const k=+b.rate||1;if(k===1)return b;const cel=Math.round(b.total*k),f=xs=>{const raw=xs.map(x=>x[1]*k),c=raw.map(Math.floor),r=cel-c.reduce((s,v)=>s+v,0);raw.map((v,i)=>({i,u:v-c[i]})).filter(x=>xs[x.i][1]!==0).sort((a,b)=>b.u-a.u).slice(0,Math.max(0,r)).forEach(x=>c[x.i]++);return xs.map((x,i)=>[x[0],c[i]])};return{...b,payers:f(b.payers),shares:f(b.shares)}}
-function rozlicz(g){const s=g.members.map(()=>0);g.bills.map(naWalute).forEach(b=>{b.payers.forEach(([m,a])=>s[m]+=a);b.shares.forEach(([m,a])=>s[m]-=a)});g.payments.forEach(p=>{if(p.status==='confirmed'){s[p.from]+=p.amount;s[p.to]-=p.amount}});
- const d=[],w=[],o=[];s.forEach((v,m)=>{if(v<0)d.push([m,-v]);else if(v>0)w.push([m,v])});d.sort((a,b)=>b[1]-a[1]);w.sort((a,b)=>b[1]-a[1]);
- for(let i=0,j=0;i<d.length&&j<w.length;){const a=Math.min(d[i][1],w[j][1]);o.push({from:d[i][0],to:w[j][0],amount:a});d[i][1]-=a;w[j][1]-=a;if(!d[i][1])i++;if(!w[j][1])j++}
- return{saldo:s,kto:o,razem:g.bills.reduce((x,b)=>x+Math.round(b.total*(+b.rate||1)),0)}}
+/* jak w Splitce: każdy oddaje temu, kto za niego zapłacił, a wzajemne długi dwóch osób się znoszą */
+function rozlicz(g){const n=g.members.length,s=Array(n).fill(0),dl=s.map(()=>Array(n).fill(0)),o=[];
+ g.bills.map(naWalute).forEach(b=>{const x=Array(n).fill(0);b.payers.forEach(([m,a])=>x[m]+=a);b.shares.forEach(([m,a])=>x[m]-=a);x.forEach((v,m)=>s[m]+=v);
+  const d=[],w=[];x.forEach((v,m)=>{if(v<0)d.push([m,-v]);else if(v>0)w.push([m,v])});d.sort((p,q)=>q[1]-p[1]);w.sort((p,q)=>q[1]-p[1]);
+  for(let i=0,j=0;i<d.length&&j<w.length;){const a=Math.min(d[i][1],w[j][1]);dl[d[i][0]][w[j][0]]+=a;d[i][1]-=a;w[j][1]-=a;if(!d[i][1])i++;if(!w[j][1])j++}});
+ g.payments.forEach(p=>{if(p.status==='confirmed'){s[p.from]+=p.amount;s[p.to]-=p.amount;dl[p.from][p.to]-=p.amount}});
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const v=dl[i][j]-dl[j][i];if(v)o.push(v>0?{from:i,to:j,amount:v}:{from:j,to:i,amount:-v})}
+ return{saldo:s,kto:o.sort((p,q)=>q.amount-p.amount),razem:g.bills.reduce((x,b)=>x+Math.round(b.total*(+b.rate||1)),0)}}
 const kw=(c,w)=>(c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0'+esc(w==='PLN'?'zł':w==='EUR'?'€':w);
 /* link do rozliczeń jest tu tylko zaszyfrowany; otwiera go kod podany grupie (narzedzia/kod-rozliczen.mjs) */
 const ZAM={s:'J2Xe8pupQDFZytugSBz8Yg==',i:'S6T+KGYiB4NgK5mi',d:'t4EHTl9MBgtmy8OHMBdt0WMiW9tbGrmRisqL4SCmfUl98ty3y8Z0R5nKXuM2AnCV0ix7fD6AL94Ercx/3eG2CDf/MlxFTgG8bNi9jQ=='};

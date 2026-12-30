@@ -477,15 +477,16 @@ document.addEventListener('change',e=>{const k=e.target.dataset?.link;if(!k)retu
  if(!v)delete l[k];else if(WZOR[k].test(v))l[k]=v;else{toast('To nie wygląda na właściwy link. Skopiuj go jeszcze raz.',5000);return}
  set('linki',l);keep()});
 /* ---------- kamery na żywo: numer to program dnia z D.PR, więc zamiana dni ich nie psuje ---------- */
-const KAM={0:[['Mellieħa, kościół i Comino','malta/mellieha/mellieha-church']],
-1:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta'],['Valletta, panorama','malta/valletta/valletta'],['Wejście do Wielkiego Portu','malta/valletta/grand-harbour-entrance'],['Fontanna Trytona','malta/floriana/the-triton-fountain']],
-2:[['Ċirkewwa, zatoka przy promie','malta/cirkewwa/cirkewwa-bay'],['Ċirkewwa, dworzec autobusowy','malta/cirkewwa/ferry-terminal-bus'],['Gozo, port Mġarr','gozo/mgarr/mgarr']],
-3:[['Rotunda w Moście','malta/mosta/rotunda-mosta']],
-4:[['Popeye Village','malta/mellieha/popeye-village'],['Golden Bay','malta/mellieha/golden-bay']],
-5:[['Marsaxlokk, promenada','malta/marsaxlokk/marsaxlokk-harbour'],['Marsaxlokk, port','malta/marsaxlokk/marsaxlokk-seaside-promenade'],['Wied iż-Żurrieq, przy Blue Grotto','malta/qrendi/wied-iz-zurrieq']],
-6:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta'],['Sliema i zatoka St Julian’s','malta/sliema/sliema-waters-edge'],['Zatoka Spinola','malta/st-julians/spinola-bay']],
-7:[['Buġibba','malta/bugibba/st-pauls-bay'],['Golden Bay','malta/mellieha/golden-bay']]};
-const kamery=i=>{const k=KAM[zam[i]]||[];return k.length?`<h2>Kamery na żywo: ${D.DNI[i][2]}</h2><div class="kam">${k.map(([n,u])=>ext(`https://www.skylinewebcams.com/pl/webcam/malta/${u}.html`,n)).join('')}</div><p class="mut">Otwierają się na stronie SkylineWebcams, potrzebny internet. Czasem któraś nie działa.</p>`:''};
+const KAM={0:[['Mellieħa, kościół i Comino','malta/mellieha/mellieha-church',1007]],
+1:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta',1211],['Valletta i zatoka','malta/valletta/valletta',4479],['Wejście do Wielkiego Portu','malta/valletta/grand-harbour-entrance',4000],['Fontanna Trytona','malta/floriana/the-triton-fountain',189]],
+2:[['Ċirkewwa, zatoka przy promie','malta/cirkewwa/cirkewwa-bay',755],['Ċirkewwa, dworzec autobusowy','malta/cirkewwa/ferry-terminal-bus',438],['Gozo, port Mġarr','gozo/mgarr/mgarr',1045]],
+3:[['Rotunda w Moście, wnętrze','malta/mosta/rotunda-mosta',1080]],
+4:[['Popeye Village','malta/mellieha/popeye-village',76],['Golden Bay','malta/mellieha/golden-bay',786]],
+5:[['Marsaxlokk, promenada','malta/marsaxlokk/marsaxlokk-harbour',213],['Marsaxlokk, port','malta/marsaxlokk/marsaxlokk-seaside-promenade',261],['Wied iż-Żurrieq, przy Blue Grotto','malta/qrendi/wied-iz-zurrieq',254]],
+6:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta',1211],['Sliema i zatoka St Julian’s','malta/sliema/sliema-waters-edge',356],['Zatoka Spinola','malta/st-julians/spinola-bay',142]],
+7:[['Buġibba','malta/bugibba/st-pauls-bay',5304],['Golden Bay','malta/mellieha/golden-bay',786]]};
+/* obrazek z oficjalnego kodu „Osadź” SkylineWebcams, dotknięcie otwiera transmisję; ?t= odświeża go co 5 minut */
+const kamery=i=>{const k=KAM[zam[i]]||[],t=Math.floor(Date.now()/3e5);return k.length?`<h2>Kamery na żywo: ${D.DNI[i][2]}</h2><div class="kam">${k.map(([n,u,o])=>`<a target="_blank" rel="noopener" href="https://www.skylinewebcams.com/pl/webcam/malta/${u}.html"><img loading="lazy" alt="" src="https://embed.skylinewebcams.com/img/${o}.jpg?t=${t}" onerror="this.remove()"><b>${n}</b></a>`).join('')}</div><p class="mut">Dotknijcie zdjęcia, żeby zobaczyć obraz na żywo na stronie SkylineWebcams. Potrzebny internet.</p>`:''};
 const wxK=V.wx;V.wx=()=>{const h=wxK();return h.replace('<div class="box"><h3>Doradca kolejności',m=>kamery(wday)+m)};
 /* ---------- rozliczenia ze Splitki: tylko podgląd, klucz grupy jest w linku, nie w kodzie ---------- */
 const SPL='https://cmvrlvzhbwgxlelrqvgr.supabase.co/rest/v1/rpc/group_link_view',SPK='sb_publishable_kdYqqUPKrqkLdY74UzmQIg_jP7uln-a';

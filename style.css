@@ -85,3 +85,6 @@ mark{background:var(--yel);color:#14233a;border-radius:5px;padding:0 6px;font-we
 .cnk{width:100%;margin-top:8px}.cnk td:last-child{white-space:nowrap;text-align:right;font-weight:700}
 .cnk tr:last-child td{border-top:1px solid var(--line);font-weight:400}.cnk tr:last-child td:last-child{font-weight:700}
 .pole{display:block;margin:10px 0}.pole input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+
+.rozl{list-style:none;margin:8px 0;padding:0}.rozl li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.rozl li:first-child{border-top:0}.rozl li>span{flex:1;min-width:0;overflow-wrap:anywhere}.rozl li>b{flex:none;white-space:nowrap;font-size:19px}.rozl small{display:block;color:var(--mut);font-size:15px}
+.kam{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kam .btn{line-height:1.2;text-align:center}

@@ -155,10 +155,10 @@ function deszcz(i){const n=zam[i],v=wyb0(n),d=D.DATY[i][0];v.on=[];for(const k o
  if(!v.on.length){toast('W tym dniu nie ma niczego pod dachem w pobliżu. Zajrzyjcie do planu B.',4000);return}zapisz(n,v);toast('Ułożone: same miejsca pod dachem.',3000)}
 /* plan w linku dla grupy */
 /* linki grupy: tylko w telefonie i w linku z planem, nie w kodzie */
-const WZOR={splitka:/^https:\/\/rachunki\.expo\.app\/\S+$/,album:/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/\S+$/};
+const WZOR={splitka:/^https:\/\/rachunki\.expo\.app\/\S+$/,album:/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/\S+$/,rozl:/^https:\/\/rachunki\.expo\.app\/(?!group\/)\S*?[\/=]([A-Za-z0-9_-]{16,})\/?$/};
 function czysteLinki(l){const o={};for(const k in WZOR)if(typeof l?.[k]==='string'&&WZOR[k].test(l[k]))o[k]=l[k];return o}
 const linki=()=>czysteLinki(get('linki',{}));
-const kod=()=>btoa(JSON.stringify({z:zam,w:get('wyb',{}),l:linki()})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const kod=()=>btoa(JSON.stringify({z:zam,w:get('wyb',{}),l:{...linki(),rozl:undefined}})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function odkoduj(s){try{const o=JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/')));if(!Array.isArray(o.z)||[...o.z].sort().join()!=='0,1,2,3,4,5,6,7'||typeof o.w!=='object')return null;
  const w={};for(const n in o.w){if(!D.PR[n])continue;const al=D.PR[n].pl.map(x=>x[0]),q=o.w[n]||{},f=l=>Array.isArray(l)?l.filter(k=>al.includes(k)):[];w[n]={o:f(q.o),on:f(q.on),m:{},x:Array.isArray(q.x)?q.x.filter(x=>x==='ob'||x==='par'||x==='zam'||x==='bas'||x==='skl'):[],z:{},a:{},s:/^(0[7-9]|1[0-2]):[0-5]\d$/.test(q.s)?q.s:''};for(const k in q.z||{})if(al.includes(k)&&ZEW[k])w[n].z[k]=1;for(const k in q.a||{})if(al.includes(k)&&k in ZEW&&q.a[k])w[n].a[k]={d:f(q.a[k].d),u:f(q.a[k].u),s:!!q.a[k].s};for(const k in q.m||{})if((al.includes(k)||k.startsWith('z:')&&al.includes(k.slice(2))||D.PR[n].fix.some(f=>'f:'+f[0]===k))&&+q.m[k]>=5&&+q.m[k]<=300)w[n].m[k]=+q.m[k]}
  return{z:o.z,w,l:czysteLinki(o.l)}}catch(e){return null}}
@@ -471,11 +471,55 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null
 /* ---------- wydatki i zdjęcia grupy ---------- */
 const more2=V.more;
 V.more=()=>{const l=linki(),P=[['splitka','Wydatki wyjazdu','Link do grupy w Splitce'],['album','Zdjęcia z Malty','Link do albumu w Google Zdjęciach']];
- const box=`<div class="box"><h3>Wspólne wydatki i zdjęcia</h3><div class="row">${P.map(([k,n])=>l[k]?ext(l[k],n,'yel'):'').join('')}</div><details ${l.splitka||l.album?'':'open'}><summary>Wklej lub zmień linki</summary>${P.map(([k,,o])=>`<label class="pole">${o} <input type="url" data-link="${k}" value="${esc(l[k]||'')}" placeholder="https://…"></label>`).join('')}<p class="mut">Potem w zakładce Plan naciśnijcie „Wyślij plan grupie”, a reszta dostanie też linki.</p></details></div>`;
+ const box=`<div class="box"><h3>Wspólne wydatki i zdjęcia</h3><div class="row"><button class="blue" data-tab="rozl">${l.rozl?'Kto komu ile':'Odblokuj rozliczenia'}</button>${P.map(([k,n])=>l[k]?ext(l[k],n,'yel'):'').join('')}</div><details ${l.splitka||l.album?'':'open'}><summary>Wklej lub zmień linki</summary>${P.map(([k,,o])=>`<label class="pole">${o} <input type="url" data-link="${k}" value="${esc(l[k]||'')}" placeholder="https://…"></label>`).join('')}<p class="mut">Potem w zakładce Plan naciśnijcie „Wyślij plan grupie”, a reszta dostanie też linki.</p></details></div>`;
  return more2().replace('<div class="pad">',()=>'<div class="pad">'+box)};
 document.addEventListener('change',e=>{const k=e.target.dataset?.link;if(!k)return;const v=e.target.value.trim(),l=linki();
  if(!v)delete l[k];else if(WZOR[k].test(v))l[k]=v;else{toast('To nie wygląda na właściwy link. Skopiuj go jeszcze raz.',5000);return}
  set('linki',l);keep()});
+/* ---------- kamery na żywo: numer to program dnia z D.PR, więc zamiana dni ich nie psuje ---------- */
+const KAM={0:[['Mellieħa, kościół i Comino','malta/mellieha/mellieha-church']],
+1:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta'],['Valletta, panorama','malta/valletta/valletta'],['Wejście do Wielkiego Portu','malta/valletta/grand-harbour-entrance'],['Fontanna Trytona','malta/floriana/the-triton-fountain']],
+2:[['Ċirkewwa, zatoka przy promie','malta/cirkewwa/cirkewwa-bay'],['Ċirkewwa, dworzec autobusowy','malta/cirkewwa/ferry-terminal-bus'],['Gozo, port Mġarr','gozo/mgarr/mgarr']],
+3:[['Rotunda w Moście','malta/mosta/rotunda-mosta']],
+4:[['Popeye Village','malta/mellieha/popeye-village'],['Golden Bay','malta/mellieha/golden-bay']],
+5:[['Marsaxlokk, promenada','malta/marsaxlokk/marsaxlokk-harbour'],['Marsaxlokk, port','malta/marsaxlokk/marsaxlokk-seaside-promenade'],['Wied iż-Żurrieq, przy Blue Grotto','malta/qrendi/wied-iz-zurrieq']],
+6:[['Valletta, plac św. Jerzego','malta/valletta/st-george-square-valletta'],['Sliema i zatoka St Julian’s','malta/sliema/sliema-waters-edge'],['Zatoka Spinola','malta/st-julians/spinola-bay']],
+7:[['Buġibba','malta/bugibba/st-pauls-bay'],['Golden Bay','malta/mellieha/golden-bay']]};
+const kamery=i=>{const k=KAM[zam[i]]||[];return k.length?`<h2>Kamery na żywo: ${D.DNI[i][2]}</h2><div class="kam">${k.map(([n,u])=>ext(`https://www.skylinewebcams.com/pl/webcam/malta/${u}.html`,n)).join('')}</div><p class="mut">Otwierają się na stronie SkylineWebcams, potrzebny internet. Czasem któraś nie działa.</p>`:''};
+const wxK=V.wx;V.wx=()=>{const h=wxK();return h.replace('<div class="box"><h3>Doradca kolejności',m=>kamery(wday)+m)};
+/* ---------- rozliczenia ze Splitki: tylko podgląd, klucz grupy jest w linku, nie w kodzie ---------- */
+const SPL='https://cmvrlvzhbwgxlelrqvgr.supabase.co/rest/v1/rpc/group_link_view',SPK='sb_publishable_kdYqqUPKrqkLdY74UzmQIg_jP7uln-a';
+/* te same zasady co w Splitce (src/lib/split.ts), żeby kwoty zgadzały się co do grosza */
+function naWalute(b){const k=+b.rate||1;if(k===1)return b;const cel=Math.round(b.total*k),f=xs=>{const raw=xs.map(x=>x[1]*k),c=raw.map(Math.floor),r=cel-c.reduce((s,v)=>s+v,0);raw.map((v,i)=>({i,u:v-c[i]})).filter(x=>xs[x.i][1]!==0).sort((a,b)=>b.u-a.u).slice(0,Math.max(0,r)).forEach(x=>c[x.i]++);return xs.map((x,i)=>[x[0],c[i]])};return{...b,payers:f(b.payers),shares:f(b.shares)}}
+function rozlicz(g){const s=g.members.map(()=>0);g.bills.map(naWalute).forEach(b=>{b.payers.forEach(([m,a])=>s[m]+=a);b.shares.forEach(([m,a])=>s[m]-=a)});g.payments.forEach(p=>{if(p.status==='confirmed'){s[p.from]+=p.amount;s[p.to]-=p.amount}});
+ const d=[],w=[],o=[];s.forEach((v,m)=>{if(v<0)d.push([m,-v]);else if(v>0)w.push([m,v])});d.sort((a,b)=>b[1]-a[1]);w.sort((a,b)=>b[1]-a[1]);
+ for(let i=0,j=0;i<d.length&&j<w.length;){const a=Math.min(d[i][1],w[j][1]);o.push({from:d[i][0],to:w[j][0],amount:a});d[i][1]-=a;w[j][1]-=a;if(!d[i][1])i++;if(!w[j][1])j++}
+ return{saldo:s,kto:o,razem:g.bills.reduce((x,b)=>x+Math.round(b.total*(+b.rate||1)),0)}}
+const kw=(c,w)=>(c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'\u00a0')+'\u00a0'+esc(w==='PLN'?'zł':w==='EUR'?'€':w);
+/* link do rozliczeń jest tu tylko zaszyfrowany; otwiera go kod podany grupie (narzedzia/kod-rozliczen.mjs) */
+const ZAM={s:'J2Xe8pupQDFZytugSBz8Yg==',i:'S6T+KGYiB4NgK5mi',d:'t4EHTl9MBgtmy8OHMBdt0WMiW9tbGrmRisqL4SCmfUl98ty3y8Z0R5nKXuM2AnCV0ix7fD6AL94Ercx/3eG2CDf/MlxFTgG8bNi9jQ=='};
+async function odblokuj(kod){const b=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(kod),'PBKDF2',false,['deriveKey']),a=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(ZAM.s),iterations:1e6},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(ZAM.i)},a,b(ZAM.d)))}
+document.addEventListener('submit',async e=>{if(!e.target.matches('#odbl'))return;e.preventDefault();const p=e.target.querySelector('input'),g=e.target.querySelector('button'),kod=p.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!kod)return;
+ g.disabled=true;g.textContent='Sprawdzam…';try{const u=await odblokuj(kod);if(!WZOR.rozl.test(u))throw 0;set('linki',{...linki(),rozl:u});rozlS='';render();scrollTo(0,0);loadRozl()}catch(x){g.disabled=false;g.textContent='Odblokuj';toast('Ten kod nie pasuje. Sprawdźcie go i wpiszcie jeszcze raz.',5000)}});
+const kluczZ=l=>(l.match(WZOR.rozl)||[])[1];
+function zeSplitki(d){const nr={};d.members.forEach((m,i)=>nr[m.id]=i);const l=xs=>xs.filter(x=>x.member_id in nr).map(x=>[nr[x.member_id],x.amount_cents]);
+ return{currency:d.currency,members:d.members.map(m=>m.name),bills:d.bills.map(b=>({title:b.title,date:b.spent_on,total:b.total_cents,currency:b.currency,rate:b.fx_rate,payers:l(b.payers),shares:l(b.shares)})),payments:d.payments.map(p=>({from:nr[p.from_member],to:nr[p.to_member],amount:p.amount_cents,status:p.status}))}}
+let rozlS='';
+async function loadRozl(){const l=linki().rozl;if(!l){set('rozl',null);return}
+ const klucz=kluczZ(l),pokaz=s=>{rozlS=s;if(tab==='rozl'&&!open)keep()};pokaz('Pobieram ze Splitki…');
+ try{const r=await fetch(SPL,{method:'POST',headers:{apikey:SPK,'Content-Type':'application/json'},body:JSON.stringify({p_token:klucz}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw 0;const d=await r.json(),g=d&&zeSplitki(d);
+  if(!g){set('rozl',null);const n=linki();delete n.rozl;set('linki',n);pokaz('Ten kod już nie działa. Poproście o nowy.');return}
+  set('rozl',{klucz,g,t:Date.now()});pokaz('')}catch(e){pokaz('Nie udało się połączyć ze Splitką.')}}
+V.rozl=()=>{const l=linki(),z=get('rozl',null),ok=z&&l.rozl&&z.klucz===kluczZ(l.rozl),os=x=>esc(ok&&z.g.members[x]||'?');
+ let h=`<div class="pad"><div class="row" style="margin:14px 0"><button data-tab="more">Wróć</button>${l.rozl?'<button data-rozl="1">Odśwież</button>':''}</div><h1>Rozliczenia</h1>${rozlS?`<p class="mut">${rozlS}${ok?' Poniżej ostatnio pobrane dane.':''}</p>`:''}`;
+ if(!l.rozl)h+='<form id="odbl" class="box"><h3>Wpiszcie kod grupy</h3><p>Wystarczy raz, telefon go zapamięta.</p><label class="pole">Kod <input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX"></label><button class="yel">Odblokuj</button></form>';
+ if(ok){const g=z.g,w=g.currency,q=rozlicz(g),t=new Date(z.t);
+  h+=`<div class="box"><h3>Kto komu ile</h3>${q.kto.length?`<ul class="rozl">${q.kto.map(x=>`<li><span><b>${os(x.from)}</b> oddaje <b>${os(x.to)}</b></span><b>${kw(x.amount,w)}</b></li>`).join('')}</ul>`:`<p>${g.bills.length?'Wszyscy są rozliczeni.':'Nie ma jeszcze żadnych wydatków.'}</p>`}</div>
+  <h2>Wydatki, razem ${kw(q.razem,w)}</h2>${g.bills.length?`<ul class="rozl">${g.bills.map(b=>`<li><span><b>${esc(b.title)}</b><small>${+b.date.slice(8)}.${b.date.slice(5,7)}, ${b.payers.length>1?'płacą':'płaci'} ${b.payers.map(p=>os(p[0])).join(', ')}, na ${b.shares.filter(s=>s[1]).length} os.</small></span><b>${kw(b.total,b.currency)}</b></li>`).join('')}</ul>`:''}
+  <p class="mut">Stan z ${t.getDate()}.${String(t.getMonth()+1).padStart(2,'0')}, godz. ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}. Tu tylko podgląd, wydatki dodaje się w Splitce. Spłaty odliczają się po potwierdzeniu przez odbiorcę.</p>`}
+ return h+`<div class="row">${l.splitka?ext(l.splitka,'Dodaj wydatek w Splitce','yel'):''}</div></div>`};
+document.addEventListener('click',e=>{if(e.target.closest('[data-tab="rozl"],[data-rozl]'))loadRozl()});
 render();loadWx();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
